@@ -1,71 +1,37 @@
 // Neurofit: motor de análise biomecânica.
-// Recebe os quadros com os pontos do corpo (MediaPipe Pose) e devolve
-// repetições, medidas, erros, acertos e uma estimativa de músculos.
+// Recebe os quadros com os pontos do corpo (MediaPipe Pose) de um ou dois
+// vídeos (de lado e de frente) e devolve repetições, checagens, nota e
+// a estimativa de quanto cada músculo trabalha.
+
+export const MUSC = {
+  peito: 'Peito', ombro: 'Ombros', triceps: 'Tríceps', abdomen: 'Abdômen', obliquos: 'Oblíquos',
+  flexores: 'Flexores do quadril', quadriceps: 'Quadríceps', gluteos: 'Glúteos', posterior: 'Posterior da coxa',
+  adutores: 'Adutores', lombar: 'Lombar', pescoco: 'Pescoço', panturrilha: 'Panturrilha'
+};
 
 export const EXERCICIOS = {
   flexao: {
-    nome: 'Flexão',
+    nome: 'Flexão', alvo: ['peito', 'triceps'],
+    base: { peito: 45, triceps: 25, ombro: 20, abdomen: 10, lombar: 0 },
     vistas: {
-      lateral: {
-        nome: 'De lado',
-        rec: true,
-        por: 'De lado a câmera vê a profundidade da descida, o alinhamento do quadril, a posição das mãos e da cabeça.',
-        passos: [
-          'Celular deitado no chão ou num apoio baixo (altura de 20 a 40 cm), na horizontal.',
-          'Fique de lado para a câmera, a 2 ou 3 metros, com o corpo inteiro no quadro: da cabeça aos pés.',
-          'O braço mais perto da câmera deve ficar visível; nada na frente do corpo.',
-          'Faça de 5 a 10 repetições no seu ritmo normal.'
-        ]
-      },
-      frontal: {
-        nome: 'De frente',
-        por: 'De frente dá para ver melhor quanto os cotovelos abrem e se um lado desce mais que o outro.',
-        passos: [
-          'Celular no chão, de pé (vertical), a 1,5 ou 2 metros da sua cabeça.',
-          'A câmera olha para o topo da sua cabeça: mãos, ombros e cotovelos precisam aparecer.',
-          'Faça de 5 a 10 repetições.'
-        ]
-      }
+      lateral: { nome: 'De lado', dica: 'Celular no chão, deitado, a 2 m. Corpo inteiro no quadro.', ve: 'profundidade, quadril, mãos e cabeça' },
+      frontal: { nome: 'De frente', dica: 'Celular no chão, em pé, a 1,5 m da sua cabeça.', ve: 'abertura dos cotovelos e equilíbrio dos braços' }
     }
   },
   agachamento: {
-    nome: 'Agachamento',
+    nome: 'Agachamento', alvo: ['quadriceps', 'gluteos'],
+    base: { quadriceps: 40, gluteos: 30, lombar: 12, posterior: 5, adutores: 5, abdomen: 8, panturrilha: 0 },
     vistas: {
-      lateral: {
-        nome: 'De lado',
-        rec: true,
-        por: 'De lado a câmera mede a profundidade, a inclinação do tronco e se o calcanhar sai do chão.',
-        passos: [
-          'Celular na altura do quadril (apoiado numa caixa ou banco), na vertical.',
-          'Fique de lado para a câmera, a 2 ou 3 metros, com o corpo inteiro e os pés no quadro.',
-          'Use roupa que deixe ver o joelho e o quadril, se possível.',
-          'Faça de 5 a 10 repetições.'
-        ]
-      },
-      frontal: {
-        nome: 'De frente',
-        por: 'De frente dá para ver se os joelhos entram para dentro e se o corpo pende para um lado.',
-        passos: [
-          'Celular na altura do quadril, na vertical, a 2 ou 3 metros, de frente para você.',
-          'Corpo inteiro no quadro, com os dois pés visíveis.',
-          'Faça de 5 a 10 repetições.'
-        ]
-      }
+      lateral: { nome: 'De lado', dica: 'Celular na altura do quadril, a 2–3 m. Pés no quadro.', ve: 'profundidade, tronco e calcanhar' },
+      frontal: { nome: 'De frente', dica: 'Celular na altura do quadril, a 2–3 m, de frente.', ve: 'joelhos entrando e corpo pendendo' }
     }
   },
   abdominal: {
-    nome: 'Abdominal',
+    nome: 'Abdominal', alvo: ['abdomen', 'obliquos'],
+    base: { abdomen: 55, flexores: 20, obliquos: 12, pescoco: 5, lombar: 8 },
     vistas: {
-      lateral: {
-        nome: 'De lado',
-        rec: true,
-        por: 'De lado a câmera mede quanto o tronco sobe, a posição do pescoço, das pernas e se há tranco.',
-        passos: [
-          'Celular deitado no chão ou num apoio baixo, na horizontal.',
-          'Deite de lado para a câmera, a 2 metros, com o corpo inteiro no quadro: cabeça, quadril e pés.',
-          'Faça de 8 a 12 repetições no seu ritmo normal.'
-        ]
-      }
+      lateral: { nome: 'De lado', dica: 'Celular no chão, deitado, a 2 m. Cabeça aos pés no quadro.', ve: 'altura da subida, pescoço e pés' },
+      frontal: { nome: 'De frente', dica: 'Celular no chão, em pé, a 2 m dos seus pés.', ve: 'se o tronco gira ou puxa de um lado' }
     }
   }
 };
@@ -158,33 +124,35 @@ function aberturaCotovelo(f, lado) {
   return Math.atan2(Math.max(0, dot(vPlano, fora)), Math.max(1e-3, -dot(vPlano, Y))) * D;
 }
 
-const item = (sev, titulo, detalhe, musculo, risco, correcao, reps, seg) => ({ sev, titulo, detalhe, musculo, risco, correcao, reps, seg });
-const PESO = { alto: 2.5, medio: 1.5, baixo: .6, info: 0 };
 
-function fechaMusculos(m) {
-  const t = Object.values(m).reduce((a, b) => a + Math.max(0, b), 0) || 1;
-  return Object.entries(m).map(([nome, v]) => ({ nome, pct: Math.round(Math.max(0, v) / t * 100) })).sort((a, b) => b.pct - a.pct);
+const PESO = { ok: 0, info: 0, leve: .6, atencao: 1.5, erro: 2.5 };
+// Uma checagem: o que foi medido, se está certo e, se não, como corrigir.
+const chk = (chave, nome, status, valor, ideal, o = {}) => ({ chave, nome, status, valor, ideal, titulo: nome, dica: '', detalhe: '', risco: '', musculos: '', reps: [], seg: [], delta: {}, ...o });
+const graus = x => Number.isFinite(x) ? Math.round(x) + '°' : '–';
+const seg2 = x => Number.isFinite(x) ? x.toFixed(1).replace('.', ',') + ' s' : '–';
+function ferramentas(reps) {
+  const sel = fn => reps.filter(fn).map(r => r.n);
+  const metade = x => x.length > 0 && x.length >= Math.ceil(reps.length / 2);
+  return { sel, metade };
 }
+const elevMundo = f => { const S = mid(w3(f, 11), w3(f, 12)), H = mid(w3(f, 23), w3(f, 24)), v = sub(S, H); return Math.atan2(-v[1], Math.hypot(v[0], v[2])) * D; };
 
 // ---------------------------------------------------------------- Flexão
 function flexao(F, vista) {
-  const lado = escolheLado(F), J = LADO[lado];
+  const lado = escolheLado(F), J = LADO[lado], lat = vista === 'lateral';
   const cot = suaviza(F.map(f => {
     if (!f?.p) return NaN;
-    // ângulo real (3D) do cotovelo: de lado, com o cotovelo aberto, o ângulo
-    // na imagem quase não muda, por isso usamos os pontos do mundo.
-    if (vista === 'lateral') return ang(w3(f, J.S), w3(f, J.E), w3(f, J.W));
+    // ângulo real (3D): de lado, com o cotovelo aberto, o ângulo na imagem quase não muda
+    if (lat) return ang(w3(f, J.S), w3(f, J.E), w3(f, J.W));
     return (ang(w3(f, 11), w3(f, 13), w3(f, 15)) + ang(w3(f, 12), w3(f, 14), w3(f, 16))) / 2;
   }));
-  const R = contaReps(cot, true, 20);
-  const reps = R.map((r, n) => {
+  const reps = contaReps(cot, true, 20).map((r, n) => {
     const fb = F[r.b];
     const o = { n: n + 1, ...r, t: fb.t, prof: cot[r.b], desc: F[r.b].t - F[r.a].t, sub: F[r.c].t - F[r.b].t };
     o.topo = Math.max(cot[r.a], janelaMax(cot, r.c, r.c + 6));
-    o.abre = vista === 'lateral' ? aberturaCotovelo(fb, lado) : (aberturaCotovelo(fb, 'l') + aberturaCotovelo(fb, 'r')) / 2;
-    if (vista === 'lateral') {
-      const joelho = ang(p2(fb, J.H), p2(fb, J.K), p2(fb, J.A));
-      o.ajoelhado = joelho < 140;
+    o.abre = lat ? aberturaCotovelo(fb, lado) : (aberturaCotovelo(fb, 'l') + aberturaCotovelo(fb, 'r')) / 2;
+    if (lat) {
+      o.ajoelhado = ang(p2(fb, J.H), p2(fb, J.K), p2(fb, J.A)) < 140;
       const pe = o.ajoelhado ? J.K : J.A;
       let sag = -Infinity, pike = Infinity;
       for (let i = r.a; i <= r.c; i++) {
@@ -194,326 +162,219 @@ function flexao(F, vista) {
       }
       o.sag = sag; o.pike = pike;
       const S = p2(fb, J.S), H = p2(fb, J.H), W = p2(fb, J.W), E = p2(fb, J.E);
-      const dirCab = Math.sign(S[0] - H[0]) || 1;
-      o.mao = (W[0] - S[0]) * dirCab / (dist(S, E) || 1);
+      o.mao = (W[0] - S[0]) * (Math.sign(S[0] - H[0]) || 1) / (dist(S, E) || 1);
       o.cab = -desvio(H, S, p2(fb, J.Ear)); // negativo = cabeça caindo
     } else {
-      const fl = ang(w3(fb, 11), w3(fb, 13), w3(fb, 15)), fr = ang(w3(fb, 12), w3(fb, 14), w3(fb, 16));
-      o.assim = fl - fr;
+      o.assim = ang(w3(fb, 11), w3(fb, 13), w3(fb, 15)) - ang(w3(fb, 12), w3(fb, 14), w3(fb, 16));
     }
     return o;
   });
+  const { sel, metade } = ferramentas(reps);
+  const C = [], notas = [];
+  if (reps.length) {
+    if (reps.some(r => r.ajoelhado)) notas.push('Flexão com joelhos apoiados: o alinhamento foi medido do ombro ao joelho.');
+    const prof = med(reps.map(r => r.prof)), p1 = sel(r => r.prof > 110), p2_ = sel(r => r.prof > 92);
+    C.push(metade(p1)
+      ? chk('prof', 'Profundidade', 'atencao', graus(prof), '90° ou menos', { titulo: 'Descida curta', dica: 'Desça até o peito ficar a um punho do chão.', detalhe: `O cotovelo só dobra até ${graus(prof)}.`, musculos: 'O peito quase não trabalha; tríceps e ombro fazem o serviço.', risco: 'Baixo risco, mas você perde ganho de peito.', reps: p1, seg: [11, 13, 15, 12, 14, 16], delta: { peito: -12, triceps: 6, ombro: 6 } })
+      : metade(p2_) ? chk('prof', 'Profundidade', 'leve', graus(prof), '90° ou menos', { titulo: 'Falta pouco para descer tudo', dica: 'Desça mais 3 a 5 cm.', detalhe: `O cotovelo chega a ${graus(prof)}.`, reps: p2_, seg: [13, 14] })
+      : chk('prof', 'Profundidade', 'ok', graus(prof), '90° ou menos'));
 
-  const erros = [], acertos = [], notas = [];
-  const m = { 'Peito (peitoral)': 45, 'Tríceps': 25, 'Ombro (deltoide anterior)': 20, 'Core (abdômen)': 10 };
-  const sel = fn => reps.filter(fn).map(r => r.n);
-  const metade = x => x.length && x.length >= Math.ceil(reps.length / 2);
+    const abre = med(reps.map(r => r.abre)), a1 = sel(r => r.abre > 70), a2 = sel(r => r.abre < 20);
+    C.push(metade(a1)
+      ? chk('abre', 'Abertura dos cotovelos', 'erro', graus(abre), '30° a 60°', { titulo: 'Cotovelos abertos demais', dica: 'Cotovelos a 45° do corpo, apontando para trás.', detalhe: `Seus braços ficam a ${graus(abre)} do tronco, quase em T.`, musculos: 'O ombro faz o trabalho que era do peito.', risco: 'Desgaste e dor na frente do ombro (manguito rotador).', reps: a1, seg: [11, 13, 12, 14], delta: { ombro: 15, triceps: -10, peito: -3 } })
+      : metade(a2) ? chk('abre', 'Abertura dos cotovelos', 'leve', graus(abre), '30° a 60°', { titulo: 'Cotovelos muito colados', dica: 'Abra um pouco: 45° do corpo foca mais no peito.', detalhe: 'Assim a flexão vira mais de tríceps. Tudo bem se for de propósito.', reps: a2, seg: [13, 14], delta: { triceps: 12, peito: -7, ombro: -5 } })
+      : chk('abre', 'Abertura dos cotovelos', 'ok', graus(abre), '30° a 60°'));
 
-  if (!reps.length) return { lado, serie: cot, nomeSerie: 'Ângulo do cotovelo', reps, erros, acertos, notas: ['Não consegui contar repetições. Confira se o corpo inteiro aparece e se a câmera está parada.'], musculos: fechaMusculos(m), nota: null };
+    const t1 = sel(r => r.topo < 150);
+    C.push(metade(t1) ? chk('topo', 'Braços no topo', 'leve', graus(med(reps.map(r => r.topo))), 'estendidos', { titulo: 'Braços não estendem no topo', dica: 'Empurre o chão até os braços ficarem retos.', reps: t1, seg: [13, 14] }) : chk('topo', 'Braços no topo', 'ok', 'estendidos', 'estendidos'));
 
-  if (reps.some(r => r.ajoelhado)) notas.push('Flexão com joelhos apoiados detectada: o alinhamento foi medido do ombro até o joelho.');
+    if (lat) {
+      const sag = Math.max(...reps.map(r => r.sag)), s1 = sel(r => r.sag > .06), k1 = sel(r => r.pike < -.08);
+      if (metade(s1) || sag > .1) C.push(chk('quadril', 'Linha do corpo', sag > .1 ? 'erro' : 'atencao', 'quadril baixo', 'reta', { titulo: 'Quadril caindo', dica: 'Contraia glúteos e abdômen: corpo reto como tábua.', detalhe: 'A lombar afunda durante a repetição.', musculos: 'Abdômen desligado; a lombar segura o corpo.', risco: 'Dor lombar com o tempo.', reps: s1.length ? s1 : reps.map(r => r.n), seg: [11, 23, 25, 27, 12, 24, 26, 28], delta: { abdomen: -4, lombar: 8 } }));
+      else if (metade(k1)) C.push(chk('quadril', 'Linha do corpo', 'atencao', 'quadril alto', 'reta', { titulo: 'Quadril alto (corpo em V)', dica: 'Abaixe o quadril até alinhar ombro, quadril e pé.', musculos: 'O peso vai para os ombros e sai do peito.', risco: 'Sobrecarga no ombro.', reps: k1, seg: [11, 23, 12, 24], delta: { ombro: 8, peito: -8 } }));
+      else C.push(chk('quadril', 'Linha do corpo', 'ok', 'reta', 'reta'));
 
-  const abre = med(reps.map(r => r.abre));
-  const a1 = sel(r => r.abre > 70);
-  if (metade(a1)) {
-    erros.push(item('alto', `Cotovelos muito abertos (cerca de ${r0(abre)}°)`,
-      `No fundo da flexão seus braços ficam a cerca de ${r0(abre)}° do tronco, perto de formar um T. O ideal fica entre 30° e 60°.`,
-      'O ombro (deltoide anterior) assume boa parte da carga e o peito trabalha menos do que deveria.',
-      'Com o tempo isso comprime a parte da frente do ombro (impacto subacromial) e pode inflamar o manguito rotador.',
-      'Pense em "parafusar" as mãos no chão girando-as para fora, sem tirá-las do lugar. Os cotovelos apontam para trás, a uns 45° do corpo: visto de cima, o corpo forma uma seta, não um T.',
-      a1, [11, 13, 12, 14]));
-    m['Ombro (deltoide anterior)'] += 15; m['Tríceps'] -= 10;
-  } else if (metade(sel(r => r.abre < 20))) {
-    notas.push(`Cotovelos bem colados ao corpo (cerca de ${r0(abre)}°): a flexão fica mais voltada para o tríceps. Tudo bem se for intencional.`);
-    m['Tríceps'] += 12; m['Peito (peitoral)'] -= 7; m['Ombro (deltoide anterior)'] -= 5;
-  } else acertos.push(`Cotovelos num ângulo seguro em relação ao tronco (cerca de ${r0(abre)}°).`);
+      const h1 = sel(r => r.mao > .45);
+      C.push(metade(h1) ? chk('mao', 'Posição das mãos', 'atencao', 'à frente', 'sob os ombros', { titulo: 'Mãos à frente dos ombros', dica: 'Mãos logo abaixo dos ombros, na linha do meio do peito.', musculos: 'O ombro trabalha mais e o peito menos.', risco: 'Tensão na frente do ombro.', reps: h1, seg: [13, 15, 14, 16], delta: { ombro: 10, peito: -10 } }) : chk('mao', 'Posição das mãos', 'ok', 'sob os ombros', 'sob os ombros'));
 
-  const prof = med(reps.map(r => r.prof));
-  const p1 = sel(r => r.prof > 110);
-  if (metade(p1)) {
-    erros.push(item('medio', 'Descida incompleta',
-      `Na maioria das repetições o cotovelo só dobra até cerca de ${r0(prof)}°. Numa flexão completa ele chega a 90° ou menos.`,
-      'O peito quase não trabalha na parte alongada do movimento; tríceps e ombro fazem a maior parte numa faixa curta.',
-      'Baixo risco de lesão, mas você perde boa parte do ganho de força e de massa do peito.',
-      'Desça até o peito ficar a um punho do chão. Se não conseguir com qualidade, apoie as mãos num banco ou faça com os joelhos no chão.',
-      p1, [11, 13, 15, 12, 14, 16]));
-    m['Peito (peitoral)'] -= 12; m['Tríceps'] += 6; m['Ombro (deltoide anterior)'] += 6;
-  } else acertos.push(`Boa amplitude: o cotovelo chega a cerca de ${r0(prof)}° no fundo.`);
-
-  const t1 = sel(r => r.topo < 150);
-  if (metade(t1)) erros.push(item('baixo', 'Braços não estendem no topo',
-    'No alto do movimento o cotovelo não chega a ficar estendido.', 'O tríceps perde a parte final do trabalho.', 'Sem risco relevante.',
-    'Termine cada repetição empurrando o chão até os braços ficarem retos, sem travar com força o cotovelo.', t1, [13, 14]));
-
-  if (vista === 'lateral') {
-    const s1 = sel(r => r.sag > .06);
-    const sag = Math.max(...reps.map(r => r.sag));
-    if (metade(s1) || sag > .1) {
-      erros.push(item(sag > .1 ? 'alto' : 'medio', 'Quadril caindo (lombar afundando)',
-        'Durante a repetição o quadril fica abaixo da linha entre ombro e pé: a lombar afunda.',
-        'O abdômen e os glúteos não estão segurando o corpo; a lombar fica pendurada.',
-        'Hiperextensão da lombar repetida pode gerar dor nas costas.',
-        'Antes de descer, contraia glúteos e abdômen como numa prancha e mantenha as costelas "fechadas". Corpo reto como uma tábua do começo ao fim.',
-        s1.length ? s1 : reps.map(r => r.n), [11, 23, 25, 27, 12, 24, 26, 28]));
-      m['Core (abdômen)'] -= 4;
+      const c1 = sel(r => r.cab < -.12), c2 = sel(r => r.cab > .18);
+      C.push(metade(c1) ? chk('cabeca', 'Cabeça', 'leve', 'caindo', 'alinhada', { titulo: 'Cabeça caindo', dica: 'Olhe para o chão um pouco à frente das mãos.', risco: 'Tensão no pescoço.', reps: c1, seg: [7, 8, 11, 12] })
+        : metade(c2) ? chk('cabeca', 'Cabeça', 'leve', 'para cima', 'alinhada', { titulo: 'Pescoço esticado para cima', dica: 'Cabeça alinhada com a coluna.', risco: 'Tensão na nuca.', reps: c2, seg: [7, 8, 11, 12] })
+        : chk('cabeca', 'Cabeça', 'ok', 'alinhada', 'alinhada'));
+    } else {
+      const as = med(reps.map(r => r.assim));
+      C.push(Math.abs(as) > 15 ? chk('assim', 'Equilíbrio dos braços', 'atencao', graus(Math.abs(as)) + ' de diferença', 'iguais', { titulo: `Braço ${as > 0 ? 'direito' : 'esquerdo'} dobra mais`, dica: 'Desça devagar, dobrando os dois cotovelos igual.', musculos: 'Um lado do peito e do ombro trabalha mais.', risco: 'Desequilíbrio de força.', reps: reps.map(r => r.n), seg: [13, 14] }) : chk('assim', 'Equilíbrio dos braços', 'ok', 'iguais', 'iguais'));
     }
-    const k1 = sel(r => r.pike < -.08);
-    if (metade(k1)) {
-      erros.push(item('medio', 'Quadril alto demais (corpo em V)',
-        'O quadril sobe acima da linha do corpo durante a repetição.',
-        'O peso vai para os ombros e sai do peito; a flexão fica mais fácil e menos eficiente.',
-        'Sobrecarga no ombro com o tempo.',
-        'Abaixe o quadril até o corpo formar uma linha reta da cabeça aos pés e contraia o abdômen.',
-        k1, [11, 23, 12, 24]));
-      m['Ombro (deltoide anterior)'] += 8; m['Peito (peitoral)'] -= 8;
-    }
-    if (!erros.some(e => e.titulo.startsWith('Quadril'))) acertos.push('Corpo alinhado: o quadril acompanha a linha de ombros e pés.');
-
-    const mao = med(reps.map(r => r.mao));
-    const h1 = sel(r => r.mao > .45);
-    if (metade(h1)) {
-      erros.push(item('medio', 'Mãos muito à frente dos ombros',
-        'No fundo da flexão as mãos ficam bem à frente da linha dos ombros.',
-        'O ombro trabalha mais e o peito menos.',
-        'Aumenta a tensão na frente do ombro.',
-        'Posicione as mãos logo abaixo dos ombros ou um pouco abaixo, na altura do meio do peito.',
-        h1, [11, 13, 15, 12, 14, 16]));
-      m['Ombro (deltoide anterior)'] += 10; m['Peito (peitoral)'] -= 10;
-    } else if (Number.isFinite(mao)) acertos.push('Mãos bem posicionadas em relação aos ombros.');
-
-    const c1 = sel(r => r.cab < -.12), c2 = sel(r => r.cab > .18);
-    if (metade(c1)) erros.push(item('baixo', 'Cabeça caindo',
-      'A cabeça desce antes do peito, saindo do alinhamento com o tronco.', 'O pescoço fica pendurado.', 'Tensão no pescoço.',
-      'Olhe para o chão um pouco à frente das mãos e mantenha o queixo levemente recolhido.', c1, [7, 8, 11, 12]));
-    else if (metade(c2)) erros.push(item('baixo', 'Pescoço esticado para cima',
-      'Você olha para frente durante a repetição, dobrando o pescoço para trás.', '', 'Tensão na nuca.',
-      'Deixe a cabeça alinhada com a coluna, olhando para o chão um pouco à frente das mãos.', c2, [7, 8, 11, 12]));
-  } else {
-    const as = med(reps.map(r => r.assim));
-    if (Math.abs(as) > 15) erros.push(item('medio', `Um braço dobra mais que o outro`,
-      `O cotovelo ${as > 0 ? 'direito' : 'esquerdo'} dobra cerca de ${r0(Math.abs(as))}° a mais no fundo: o corpo pende para esse lado.`,
-      'Um lado do peito e do ombro trabalha mais que o outro.', 'Desequilíbrio de força com o tempo.',
-      'Desça mais devagar, olhando para que os dois cotovelos dobrem igual. Confira se as mãos estão à mesma distância do corpo.',
-      reps.map(r => r.n), [13, 14]));
+    const d1 = sel(r => r.desc < .45);
+    C.push(metade(d1) ? chk('tempo', 'Ritmo da descida', 'leve', seg2(med(reps.map(r => r.desc))), '1 a 2 s', { titulo: 'Descida rápida demais', dica: 'Conte 2 segundos para descer.', risco: 'Impacto em ombros e cotovelos.', reps: d1 }) : chk('tempo', 'Ritmo da descida', 'ok', seg2(med(reps.map(r => r.desc))), '1 a 2 s'));
   }
-
-  const d1 = sel(r => r.desc < .45);
-  if (metade(d1)) erros.push(item('baixo', 'Descida rápida demais',
-    'Você desce em menos de meio segundo, praticamente deixando o corpo cair.', 'O músculo perde tempo sob tensão.',
-    'Impacto nos ombros e cotovelos no fundo.', 'Conte 2 segundos para descer e 1 para subir.', d1, []));
-
-  return { lado, serie: cot, nomeSerie: 'Ângulo do cotovelo', reps, erros, acertos, notas, musculos: fechaMusculos(m) };
+  return { lado, serie: cot, nomeSerie: 'Cotovelo', reps, C, notas };
 }
 
 // ---------------------------------------------------------- Agachamento
 function agachamento(F, vista) {
-  const lado = escolheLado(F), J = LADO[lado];
+  const lado = escolheLado(F), J = LADO[lado], lat = vista === 'lateral';
   const joe = suaviza(F.map(f => {
     if (!f?.p) return NaN;
-    if (vista === 'lateral') return ang(p2(f, J.H), p2(f, J.K), p2(f, J.A));
+    if (lat) return ang(p2(f, J.H), p2(f, J.K), p2(f, J.A));
     return (ang(w3(f, 23), w3(f, 25), w3(f, 27)) + ang(w3(f, 24), w3(f, 26), w3(f, 28))) / 2;
   }));
-  const R = contaReps(joe, true, 30);
-  // posição de descanso: primeiros quadros válidos
   const f0 = F.find(f => f?.p);
-  const reps = R.map((r, n) => {
-    const fb = F[r.b];
+  const reps = contaReps(joe, true, 30).map((r, n) => {
+    const fb = F[r.b], fa = F[r.a]?.p ? F[r.a] : f0;
     const o = { n: n + 1, ...r, t: fb.t, prof: joe[r.b], desc: F[r.b].t - F[r.a].t, sub: F[r.c].t - F[r.b].t, topo: Math.max(joe[r.a], janelaMax(joe, r.c, r.c + 6)) };
-    const fa = F[r.a]?.p ? F[r.a] : f0;
-    if (vista === 'lateral') {
+    if (lat) {
       const S = p2(fb, J.S), H = p2(fb, J.H), K = p2(fb, J.K), A = p2(fb, J.A), Hl = p2(fb, J.Hl), Ft = p2(fb, J.F);
-      const perna = dist(H, K) + dist(K, A);
-      o.abaixo = H[1] >= K[1] - perna * .02;
+      o.abaixo = H[1] >= K[1] - (dist(H, K) + dist(K, A)) * .02;
       o.tronco = Math.atan2(Math.abs(S[0] - H[0]), H[1] - S[1]) * D;
       o.canela = Math.atan2(Math.abs(K[0] - A[0]), A[1] - K[1]) * D;
       const pe = dist(Hl, Ft) || 1;
       o.calc = (p2(fa, J.Hl)[1] - Hl[1]) / pe;
-      const frente = Math.sign(Ft[0] - Hl[0]) || 1;
-      o.joelhoFrente = (K[0] - Ft[0]) * frente / pe;
+      o.joelhoFrente = (K[0] - Ft[0]) * (Math.sign(Ft[0] - Hl[0]) || 1) / pe;
     } else {
-      const kS = Math.abs(fb.p[25][0] - fb.p[26][0]), aS = Math.abs(fb.p[27][0] - fb.p[28][0]) || 1;
-      const kS0 = Math.abs(fa.p[25][0] - fa.p[26][0]), aS0 = Math.abs(fa.p[27][0] - fa.p[28][0]) || 1;
-      o.valgo = (kS / aS) / ((kS0 / aS0) || 1);
-      const mh = mid(p2(fb, 23), p2(fb, 24)), ma = mid(p2(fb, 27), p2(fb, 28));
-      const lw = fb.p[23][0] - fb.p[24][0];
+      const span = (f, a, b) => Math.abs(f.p[a][0] - f.p[b][0]);
+      o.valgo = (span(fb, 25, 26) / (span(fb, 27, 28) || 1)) / ((span(fa, 25, 26) / (span(fa, 27, 28) || 1)) || 1);
+      const mh = mid(p2(fb, 23), p2(fb, 24)), ma = mid(p2(fb, 27), p2(fb, 28)), lw = fb.p[23][0] - fb.p[24][0];
       o.desloca = (mh[0] - ma[0]) / (Math.abs(lw) || 1) * Math.sign(lw); // + = para a esquerda da pessoa
     }
     return o;
   });
-
-  const erros = [], acertos = [], notas = [];
-  const m = { 'Quadríceps (coxa da frente)': 40, 'Glúteos': 30, 'Lombar (eretores da coluna)': 12, 'Posterior e adutores': 10, 'Core (abdômen)': 8 };
-  const sel = fn => reps.filter(fn).map(r => r.n);
-  const metade = x => x.length && x.length >= Math.ceil(reps.length / 2);
-  if (!reps.length) return { lado, serie: joe, nomeSerie: 'Ângulo do joelho', reps, erros, acertos, notas: ['Não consegui contar repetições. Confira se o corpo inteiro, com os pés, aparece e se a câmera está parada.'], musculos: fechaMusculos(m) };
-
-  const prof = med(reps.map(r => r.prof));
-  const raso = sel(r => r.prof > 120 && !r.abaixo), meio = sel(r => r.prof > 100 && r.prof <= 120 && !r.abaixo);
-  if (metade(raso)) {
-    erros.push(item('medio', 'Agachamento muito raso',
-      `O joelho só dobra até cerca de ${r0(prof)}°: o quadril fica bem acima da linha do joelho.`,
-      'Quase só o quadríceps trabalha, numa faixa curta; glúteos ficam de fora.', 'Baixo risco, mas pouco resultado para pernas e glúteos.',
-      'Desça até a coxa ficar paralela ao chão (quadril na altura do joelho) ou abaixo, se tiver mobilidade. Um banco atrás de você ajuda a achar a altura.',
-      raso, [23, 25, 27, 24, 26, 28]));
-    m['Glúteos'] -= 15; m['Posterior e adutores'] -= 5;
-  } else if (metade([...raso, ...meio])) {
-    erros.push(item('baixo', 'Agachamento um pouco acima da paralela',
-      `No fundo o joelho fica em cerca de ${r0(prof)}°: falta um pouco para a coxa ficar paralela ao chão.`,
-      'Glúteos e adutores trabalham menos do que poderiam.', 'Sem risco relevante.',
-      'Desça mais um pouco, mantendo o calcanhar no chão e o tronco firme.', [...raso, ...meio], [23, 25, 24, 26]));
-    m['Glúteos'] -= 7;
-  } else acertos.push(`Boa profundidade: o joelho chega a cerca de ${r0(prof)}° no fundo.`);
-
-  if (vista === 'lateral') {
-    const tr = med(reps.map(r => r.tronco)), ca = med(reps.map(r => r.canela));
-    const t1 = sel(r => r.tronco > 50 && r.tronco - r.canela > 15);
-    if (metade(t1)) {
-      erros.push(item('medio', `Tronco muito inclinado à frente (cerca de ${r0(tr)}°)`,
-        `No fundo o tronco inclina cerca de ${r0(tr)}° em relação à vertical, bem mais que a canela (${r0(ca)}°). O agachamento vira um "bom-dia".`,
-        'Glúteos e lombar assumem a carga; o quadríceps trabalha menos.',
-        'Com peso, aumenta muito o esforço na lombar.',
-        'Peito aberto e olhar à frente. Pense em "sentar entre os calcanhares", deixando o joelho ir à frente. Se faltar mobilidade de tornozelo, use um calço sob o calcanhar.',
-        t1, [11, 23, 12, 24]));
-      m['Glúteos'] += 10; m['Lombar (eretores da coluna)'] += 10; m['Quadríceps (coxa da frente)'] -= 15;
-    } else acertos.push(`Tronco equilibrado: inclinação de cerca de ${r0(tr)}°, acompanhando a canela.`);
-
-    const c1 = sel(r => r.calc > .25);
-    if (metade(c1)) {
-      erros.push(item('medio', 'Calcanhar saindo do chão',
-        'No fundo do agachamento o calcanhar sobe e o peso vai para a ponta do pé.',
-        'O quadríceps e o joelho absorvem mais carga; você perde equilíbrio e força de glúteo.',
-        'Sobrecarga na frente do joelho (tendão patelar).',
-        'Mantenha o peso no meio do pé e no calcanhar ("três pontos": calcanhar, base do dedão e do dedinho). Trabalhe a mobilidade de tornozelo.',
-        c1, [27, 29, 31, 28, 30, 32]));
-      m['Quadríceps (coxa da frente)'] += 8; m['Glúteos'] -= 5;
-    } else acertos.push('Calcanhares firmes no chão.');
-
-    if (metade(sel(r => r.joelhoFrente > .6)) && !metade(c1))
-      notas.push('O joelho passa da ponta do pé no fundo. Isso é normal e seguro quando o calcanhar continua no chão.');
-  } else {
-    const v1 = sel(r => r.valgo < .85);
-    if (metade(v1)) {
-      erros.push(item('alto', 'Joelhos entrando para dentro',
-        'Na descida os joelhos se aproximam um do outro, em vez de seguir a direção dos pés (valgo dinâmico).',
-        'Glúteo médio está fraco ou desligado; os ligamentos do joelho seguram o movimento.',
-        'É um dos principais fatores de risco para lesão de ligamento (LCA) e dor na patela.',
-        'Empurre os joelhos para fora, na direção dos dedos do pé, como se quisesse "abrir o chão" com os pés. Uma mini band acima dos joelhos ajuda a treinar isso.',
-        v1, [23, 25, 27, 24, 26, 28]));
-      m['Quadríceps (coxa da frente)'] += 5; m['Glúteos'] -= 8;
-    } else acertos.push('Joelhos alinhados com os pés.');
-    const des = med(reps.map(r => r.desloca));
-    if (Math.abs(des) > .35) erros.push(item('medio', `Corpo pende para a ${des > 0 ? 'esquerda' : 'direita'}`,
-      `No fundo do movimento o quadril desloca para a sua ${des > 0 ? 'esquerda' : 'direita'}: uma perna carrega mais peso.`,
-      'Uma perna trabalha mais que a outra.', 'Desequilíbrio e sobrecarga no quadril e joelho do lado mais carregado.',
-      'Use um espelho ou filme de frente; distribua o peso igual nos dois pés. Agachamento búlgaro unilateral ajuda a igualar os lados.',
-      reps.map(r => r.n), [23, 24]));
+  const { sel, metade } = ferramentas(reps);
+  const C = [], notas = [];
+  if (reps.length) {
+    const prof = med(reps.map(r => r.prof));
+    const raso = sel(r => r.prof > 120 && !r.abaixo), meio = sel(r => r.prof > 100 && !r.abaixo);
+    C.push(metade(raso)
+      ? chk('prof', 'Profundidade', 'atencao', graus(prof), 'coxa paralela (≈90°)', { titulo: 'Agachamento raso', dica: 'Desça até a coxa ficar paralela ao chão.', detalhe: `O joelho só dobra até ${graus(prof)}.`, musculos: 'Só o quadríceps trabalha; glúteo fica de fora.', risco: 'Baixo risco, pouco resultado.', reps: raso, seg: [23, 25, 27, 24, 26, 28], delta: { gluteos: -15, adutores: -3, posterior: -2 } })
+      : metade(meio) ? chk('prof', 'Profundidade', 'leve', graus(prof), 'coxa paralela (≈90°)', { titulo: 'Falta pouco para a paralela', dica: 'Desça mais um pouco com o calcanhar no chão.', reps: meio, seg: [23, 25, 24, 26], delta: { gluteos: -7 } })
+      : chk('prof', 'Profundidade', 'ok', graus(prof), 'coxa paralela (≈90°)'));
+    if (lat) {
+      const tr = med(reps.map(r => r.tronco)), ca = med(reps.map(r => r.canela)), t1 = sel(r => r.tronco > 50 && r.tronco - r.canela > 15);
+      C.push(metade(t1) ? chk('tronco', 'Inclinação do tronco', 'atencao', graus(tr), 'parecida com a canela', { titulo: 'Tronco muito inclinado', dica: 'Peito aberto; deixe o joelho ir à frente.', detalhe: `Tronco a ${graus(tr)}, canela a ${graus(ca)}.`, musculos: 'Glúteo e lombar pegam a carga; quadríceps trabalha menos.', risco: 'Com peso, sobrecarrega a lombar.', reps: t1, seg: [11, 23, 12, 24], delta: { gluteos: 10, lombar: 10, quadriceps: -15 } }) : chk('tronco', 'Inclinação do tronco', 'ok', graus(tr), 'parecida com a canela'));
+      const c1 = sel(r => r.calc > .25);
+      C.push(metade(c1) ? chk('calc', 'Calcanhares', 'atencao', 'saindo do chão', 'no chão', { titulo: 'Calcanhar saindo do chão', dica: 'Peso no meio do pé e no calcanhar.', musculos: 'Quadríceps e joelho absorvem mais carga.', risco: 'Dor na frente do joelho (tendão patelar).', reps: c1, seg: [27, 29, 31, 28, 30, 32], delta: { quadriceps: 8, gluteos: -5, panturrilha: 4 } }) : chk('calc', 'Calcanhares', 'ok', 'no chão', 'no chão'));
+      if (metade(sel(r => r.joelhoFrente > .6)) && !metade(c1)) notas.push('O joelho passa da ponta do pé: normal e seguro com o calcanhar no chão.');
+    } else {
+      const v1 = sel(r => r.valgo < .85);
+      C.push(metade(v1) ? chk('valgo', 'Joelhos', 'erro', 'entrando', 'alinhados com os pés', { titulo: 'Joelhos entrando para dentro', dica: 'Empurre os joelhos para fora, na direção dos dedos.', musculos: 'Glúteo médio fraco; o ligamento segura o movimento.', risco: 'Risco de lesão no ligamento (LCA) e na patela.', reps: v1, seg: [23, 25, 27, 24, 26, 28], delta: { quadriceps: 5, gluteos: -8, adutores: 4 } }) : chk('valgo', 'Joelhos', 'ok', 'alinhados', 'alinhados com os pés'));
+      const des = med(reps.map(r => r.desloca));
+      C.push(Math.abs(des) > .35 ? chk('desloca', 'Equilíbrio', 'atencao', 'pende p/ ' + (des > 0 ? 'esquerda' : 'direita'), 'centro', { titulo: `Corpo pende para a ${des > 0 ? 'esquerda' : 'direita'}`, dica: 'Distribua o peso igual nos dois pés.', musculos: 'Uma perna trabalha mais que a outra.', risco: 'Sobrecarga no quadril e joelho do lado carregado.', reps: reps.map(r => r.n), seg: [23, 24] }) : chk('desloca', 'Equilíbrio', 'ok', 'centralizado', 'centro'));
+    }
+    const d1 = sel(r => r.desc < .6);
+    C.push(metade(d1) ? chk('tempo', 'Ritmo da descida', 'leve', seg2(med(reps.map(r => r.desc))), '2 a 3 s', { titulo: 'Descida rápida demais', dica: 'Desça em 2 a 3 segundos.', risco: 'Impacto no joelho e lombar.', reps: d1 }) : chk('tempo', 'Ritmo da descida', 'ok', seg2(med(reps.map(r => r.desc))), '2 a 3 s'));
+    const tp = sel(r => r.topo < 155);
+    C.push(metade(tp) ? chk('topo', 'Extensão no topo', 'leve', graus(med(reps.map(r => r.topo))), 'em pé', { titulo: 'Não estende no topo', dica: 'Suba até ficar em pé e contraia o glúteo.', reps: tp, seg: [25, 26] }) : chk('topo', 'Extensão no topo', 'ok', 'completa', 'em pé'));
   }
-
-  const d1 = sel(r => r.desc < .6);
-  if (metade(d1)) erros.push(item('baixo', 'Descida rápida demais',
-    'Você desce em menos de 0,6 segundo, "caindo" no agachamento.', 'Menos controle e tempo sob tensão.',
-    'Com peso, o impacto no fundo sobrecarrega joelhos e lombar.', 'Desça em 2 a 3 segundos, controlando, e suba com força.', d1, []));
-  const tp = sel(r => r.topo < 155);
-  if (metade(tp)) erros.push(item('baixo', 'Não estende totalmente no topo',
-    'Entre as repetições o joelho não chega a estender.', 'Os glúteos não terminam a contração.', 'Sem risco relevante.',
-    'Suba até ficar em pé, contraindo os glúteos no final.', tp, [25, 26]));
-
-  return { lado, serie: joe, nomeSerie: 'Ângulo do joelho', reps, erros, acertos, notas, musculos: fechaMusculos(m) };
+  return { lado, serie: joe, nomeSerie: 'Joelho', reps, C, notas };
 }
 
 // ------------------------------------------------------------ Abdominal
-function abdominal(F) {
-  const lado = escolheLado(F), J = LADO[lado];
+function abdominal(F, vista) {
+  const lado = escolheLado(F), J = LADO[lado], lat = vista === 'lateral';
   const elev = suaviza(F.map(f => {
     if (!f?.p) return NaN;
+    if (!lat) return elevMundo(f);
     const S = p2(f, J.S), H = p2(f, J.H);
     return Math.atan2(H[1] - S[1], Math.abs(S[0] - H[0])) * D;
   }));
-  const R = contaReps(elev, false, 12);
-  const reps = R.map((r, n) => {
+  const reps = contaReps(elev, false, 12).map((r, n) => {
     const fb = F[r.b], fa = F[r.a]?.p ? F[r.a] : fb;
-    const S = p2(fb, J.S), H = p2(fb, J.H), E = p2(fb, J.Ear), W = p2(fb, J.W);
-    const tronco = dist(S, H) || 1;
-    const pesc = f => { const s = p2(f, J.S); return ang(p2(f, J.H), s, p2(f, J.Ear)); };
-    return {
-      n: n + 1, ...r, t: fb.t, prof: elev[r.b], desc: F[r.c].t - F[r.b].t, sub: F[r.b].t - F[r.a].t,
-      pescoco: (180 - pesc(fb)) - (180 - pesc(fa)),
-      maoCabeca: dist(W, E) / tronco < .5,
-      joelho: ang(p2(fb, J.H), p2(fb, J.K), p2(fb, J.A)),
-      pe: (p2(fa, J.A)[1] - p2(fb, J.A)[1]) / tronco
-    };
+    const o = { n: n + 1, ...r, t: fb.t, prof: elev[r.b], desc: F[r.c].t - F[r.b].t, sub: F[r.b].t - F[r.a].t };
+    if (lat) {
+      const S = p2(fb, J.S), H = p2(fb, J.H), tronco = dist(S, H) || 1;
+      const pesc = f => ang(p2(f, J.H), p2(f, J.S), p2(f, J.Ear));
+      o.pescoco = (180 - pesc(fb)) - (180 - pesc(fa));
+      o.maoCabeca = dist(p2(fb, J.W), p2(fb, J.Ear)) / tronco < .5;
+      o.joelho = ang(p2(fb, J.H), p2(fb, J.K), p2(fb, J.A));
+      o.pe = (p2(fa, J.A)[1] - p2(fb, J.A)[1]) / tronco;
+    } else {
+      const L = w3(fb, 11), Rr = w3(fb, 12);
+      o.giro = Math.atan2(L[1] - Rr[1], Math.hypot(L[0] - Rr[0], L[2] - Rr[2])) * D; // + = ombro direito mais alto
+    }
+    return o;
   });
-  const erros = [], acertos = [], notas = [];
-  const m = { 'Reto abdominal': 55, 'Flexores do quadril (iliopsoas)': 20, 'Oblíquos': 12, 'Pescoço': 5, 'Lombar': 8 };
-  const sel = fn => reps.filter(fn).map(r => r.n);
-  const metade = x => x.length && x.length >= Math.ceil(reps.length / 2);
-  if (!reps.length) return { lado, serie: elev, nomeSerie: 'Elevação do tronco', reps, erros, acertos, notas: ['Não consegui contar repetições. Confira se cabeça, quadril e pés aparecem e se a câmera está parada.'], musculos: fechaMusculos(m) };
-
-  const pico = med(reps.map(r => r.prof));
-  const tipo = pico > 55 ? 'sit-up (subida completa)' : 'crunch (abdominal curto)';
-  notas.push(`Tipo detectado: ${tipo}. O tronco sobe até cerca de ${r0(pico)}° do chão.`);
-  if (pico < 15) erros.push(item('baixo', 'Amplitude muito pequena',
-    `O tronco sobe só cerca de ${r0(pico)}°: as escápulas mal saem do chão.`, 'O abdômen faz pouca contração.', 'Sem risco relevante.',
-    'Enrole a coluna até as escápulas saírem do chão, como se aproximasse as costelas do quadril.', reps.map(r => r.n), [11, 12, 23, 24]));
-  else acertos.push(`Amplitude adequada para ${tipo}.`);
-
-  if (pico > 55) {
-    m['Flexores do quadril (iliopsoas)'] += 20; m['Reto abdominal'] -= 15; m['Lombar'] += 5;
-    const j1 = sel(r => r.joelho > 140);
-    if (metade(j1)) {
-      erros.push(item('medio', 'Pernas esticadas na subida completa',
-        'Você sobe até sentar com as pernas quase retas.', 'Os flexores do quadril puxam o tronco e o abdômen vira coadjuvante.',
-        'O iliopsoas puxa a lombar para frente: tensão e dor lombar com o tempo.',
-        'Dobre os joelhos (pés apoiados, joelhos a uns 90°) ou troque para o crunch, subindo só até as escápulas saírem do chão.', j1, [23, 25, 27, 24, 26, 28]));
-      m['Flexores do quadril (iliopsoas)'] += 10; m['Lombar'] += 5;
-    } else notas.push('Na subida completa os flexores do quadril ajudam bastante; para focar no abdômen, prefira o crunch.');
+  const { sel, metade } = ferramentas(reps);
+  const C = [], notas = [];
+  if (reps.length) {
+    const pico = med(reps.map(r => r.prof));
+    const tipo = pico > 55 ? 'sit-up (subida completa)' : 'crunch (abdominal curto)';
+    notas.push(`Tipo detectado: ${tipo}.`);
+    C.push(pico < 15 ? chk('amp', 'Altura da subida', 'leve', graus(pico), '20° a 40° (crunch)', { titulo: 'Subida muito curta', dica: 'Tire as escápulas do chão, aproximando costelas do quadril.', reps: reps.map(r => r.n), seg: [11, 12, 23, 24] }) : chk('amp', 'Altura da subida', 'ok', graus(pico), '20° a 40° (crunch)'));
+    if (lat) {
+      if (pico > 55) {
+        const j1 = sel(r => r.joelho > 140);
+        C.push(metade(j1) ? chk('pernas', 'Pernas', 'atencao', 'esticadas', 'joelhos a 90°', { titulo: 'Pernas esticadas na subida', dica: 'Dobre os joelhos, pés apoiados.', musculos: 'Os flexores do quadril puxam o tronco; o abdômen ajuda pouco.', risco: 'Tensão e dor na lombar.', reps: j1, seg: [23, 25, 27, 24, 26, 28], delta: { flexores: 30, abdomen: -15, lombar: 10 } })
+          : chk('pernas', 'Subida completa', 'leve', graus(pico), 'até 40°', { titulo: 'Subida completa usa o quadril', dica: 'Para focar no abdômen, suba só até as escápulas saírem do chão.', musculos: 'Flexores do quadril ajudam bastante.', delta: { flexores: 20, abdomen: -15, lombar: 5 } }));
+      }
+      const n1 = sel(r => r.pescoco > 30), maos = reps.some(r => r.maoCabeca);
+      C.push(metade(n1) ? chk('pescoco', 'Pescoço', 'atencao', 'puxado', 'neutro', { titulo: 'Pescoço sendo puxado', dica: 'Espaço de uma laranja entre queixo e peito.', detalhe: maos ? 'As mãos atrás da cabeça estão puxando.' : 'O queixo cola no peito na subida.', musculos: 'O pescoço faz parte do esforço.', risco: 'Dor cervical.', reps: n1, seg: [7, 8, 11, 12], delta: { pescoco: 10 } }) : chk('pescoco', 'Pescoço', 'ok', 'neutro', 'neutro'));
+      const p1 = sel(r => r.pe > .08);
+      C.push(metade(p1) ? chk('pes', 'Pés', 'atencao', 'saindo do chão', 'apoiados', { titulo: 'Pés saindo do chão', dica: 'Mantenha os pés apoiados.', musculos: 'Os flexores do quadril assumem a subida.', risco: 'Tensão na lombar.', reps: p1, seg: [27, 28, 29, 30], delta: { flexores: 8 } }) : chk('pes', 'Pés', 'ok', 'apoiados', 'apoiados'));
+    } else {
+      const g = med(reps.map(r => r.giro));
+      C.push(Math.abs(g) > 10 ? chk('giro', 'Simetria do tronco', 'atencao', graus(Math.abs(g)) + ' de giro', 'reto', { titulo: `Tronco gira para a ${g > 0 ? 'esquerda' : 'direita'}`, dica: 'Suba reto, com os dois ombros na mesma altura.', musculos: 'Um oblíquo trabalha mais que o outro.', risco: 'Tensão de um lado da lombar.', reps: reps.map(r => r.n), seg: [11, 12], delta: { obliquos: 6, abdomen: -4 } }) : chk('giro', 'Simetria do tronco', 'ok', 'reto', 'reto'));
+    }
+    const s1 = sel(r => r.sub < .35), d1 = sel(r => r.desc < .35);
+    C.push(metade(s1) ? chk('tranco', 'Ritmo da subida', 'atencao', seg2(med(reps.map(r => r.sub))), '1 a 2 s', { titulo: 'Subida com tranco', dica: 'Suba em 1–2 s soltando o ar, segure 1 s.', musculos: 'O impulso faz o trabalho, não o abdômen.', risco: 'Irrita lombar e pescoço.', reps: s1, seg: [11, 12, 23, 24], delta: { abdomen: -8, flexores: 8 } }) : chk('tranco', 'Ritmo da subida', 'ok', seg2(med(reps.map(r => r.sub))), '1 a 2 s'));
+    C.push(metade(d1) ? chk('tempo', 'Ritmo da descida', 'leve', seg2(med(reps.map(r => r.desc))), '2 s', { titulo: 'Descida sem controle', dica: 'Desça devagar, vértebra por vértebra.', reps: d1 }) : chk('tempo', 'Ritmo da descida', 'ok', seg2(med(reps.map(r => r.desc))), '2 s'));
   }
-
-  const n1 = sel(r => r.pescoco > 30);
-  if (metade(n1)) {
-    const maos = reps.some(r => r.maoCabeca);
-    erros.push(item('medio', 'Pescoço sendo puxado (queixo no peito)',
-      `O pescoço dobra bem mais que o tronco na subida${maos ? ', com as mãos atrás da cabeça puxando' : ''}.`,
-      'Os músculos do pescoço fazem parte do esforço.', 'Dor e tensão cervical.',
-      'Imagine uma laranja entre o queixo e o peito e mantenha esse espaço. As mãos só encostam nas orelhas, sem puxar; ou cruze os braços no peito.',
-      n1, [7, 8, 11, 12]));
-    m['Pescoço'] += 10;
-  } else acertos.push('Pescoço alinhado com o tronco.');
-
-  const p1 = sel(r => r.pe > .08);
-  if (metade(p1)) {
-    erros.push(item('medio', 'Pés saindo do chão',
-      'Os pés sobem durante a repetição: as pernas fazem contrapeso para levantar o tronco.', 'Os flexores do quadril assumem a subida.',
-      'Mais tensão na lombar.', 'Mantenha os pés apoiados; se não conseguir subir sem tirá-los, faça o crunch (amplitude menor).', p1, [27, 28, 29, 30]));
-    m['Flexores do quadril (iliopsoas)'] += 8;
-  }
-
-  const s1 = sel(r => r.sub < .35);
-  if (metade(s1)) {
-    erros.push(item('medio', 'Subida com tranco (impulso)',
-      'O tronco sobe em menos de 0,35 segundo: você usa o impulso, não a força do abdômen.', 'O abdômen trabalha pouco; braços e quadril ajudam no arranco.',
-      'Trancos repetidos irritam a lombar e o pescoço.', 'Suba em 1 a 2 segundos soltando o ar, segure 1 segundo no alto e desça em 2 segundos.', s1, [11, 12, 23, 24]));
-    m['Reto abdominal'] -= 8; m['Flexores do quadril (iliopsoas)'] += 8;
-  }
-  const d1 = sel(r => r.desc < .35);
-  if (metade(d1)) erros.push(item('baixo', 'Descida sem controle',
-    'Você deixa o tronco cair de volta no chão.', 'Perde metade do trabalho do abdômen (a fase excêntrica).', 'Impacto da cabeça e coluna no chão.',
-    'Desça devagar, vértebra por vértebra, em cerca de 2 segundos.', d1, []));
-  if (!metade(s1) && !metade(d1)) acertos.push('Ritmo controlado, sem trancos.');
-
-  return { lado, serie: elev, nomeSerie: 'Elevação do tronco', reps, erros, acertos, notas, musculos: fechaMusculos(m) };
+  return { lado, serie: elev, nomeSerie: 'Tronco', reps, C, notas };
 }
 
-export function analisa(ex, vista, F) {
-  const r = ex === 'flexao' ? flexao(F, vista) : ex === 'agachamento' ? agachamento(F, vista) : abdominal(F);
+// Checagens que a câmera de frente mede melhor que a de lado.
+const MELHOR_DE_FRENTE = new Set(['abre', 'assim', 'valgo', 'desloca', 'giro']);
+
+// Analisa um ou dois vídeos e junta o resultado.
+// V: { lateral?: quadros, frontal?: quadros }
+export function analisa(ex, V) {
+  const E = EXERCICIOS[ex];
+  const fn = ex === 'flexao' ? flexao : ex === 'agachamento' ? agachamento : abdominal;
+  const por = {};
+  for (const v of ['lateral', 'frontal']) if (V[v]?.length) {
+    por[v] = fn(V[v], v);
+    por[v].cobertura = V[v].filter(f => f?.p).length / V[v].length;
+  }
+  const vs = Object.keys(por);
+  const princ = por.lateral?.reps.length ? 'lateral' : por.frontal?.reps.length ? 'frontal' : vs[0];
+  const chaves = [];
+  for (const v of vs) for (const c of por[v].C) if (!chaves.includes(c.chave)) chaves.push(c.chave);
+  const checks = chaves.map(k => {
+    const deL = por.lateral?.C.find(c => c.chave === k), deF = por.frontal?.C.find(c => c.chave === k);
+    const c = (MELHOR_DE_FRENTE.has(k) ? deF || deL : deL || deF);
+    return { ...c, vista: c === deF ? 'frontal' : 'lateral' };
+  });
+  const m = { ...E.base };
+  for (const c of checks) for (const [k, d] of Object.entries(c.delta)) m[k] = (m[k] || 0) + d;
+  const tot = Object.values(m).reduce((a, b) => a + Math.max(0, b), 0) || 1;
+  const musculos = Object.entries(m).map(([id, v]) => {
+    const pct = Math.round(Math.max(0, v) / tot * 100), base = Math.round(E.base[id] / Object.values(E.base).reduce((a, b) => a + b, 0) * 100);
+    const alvo = E.alvo.includes(id);
+    return { id, nome: MUSC[id], pct, base, alvo, estado: alvo ? (pct < base - 4 ? 'pouco' : 'alvo') : (pct > base + 4 ? 'demais' : 'normal') };
+  }).filter(x => x.pct > 0 || x.alvo).sort((a, b) => b.pct - a.pct);
+  const ordem = { erro: 0, atencao: 1, leve: 2, ok: 3, info: 4 };
+  checks.sort((a, b) => ordem[a.status] - ordem[b.status]);
+  const P = por[princ];
+  for (const c of checks) {
+    const R = por[c.vista];
+    const rp = R.reps.find(x => c.reps.includes(x.n));
+    c.t = rp ? rp.t : null; c.i = rp ? rp.b : null;
+  }
   let nota = 10;
-  for (const e of r.erros) nota -= PESO[e.sev] || 0;
-  r.nota = r.reps.length ? Math.max(0, Math.round(nota * 10) / 10) : null;
-  const ordem = { alto: 0, medio: 1, baixo: 2 };
-  r.erros.sort((a, b) => ordem[a.sev] - ordem[b.sev]);
-  // momento mais representativo de cada erro: o fundo da primeira repetição marcada
-  for (const e of r.erros) { const rp = r.reps.find(x => e.reps.includes(x.n)); e.t = rp ? rp.t : null; e.i = rp ? rp.b : null; }
-  const det = F.filter(f => f?.p).length;
-  r.cobertura = F.length ? det / F.length : 0;
-  return r;
+  for (const c of checks) nota -= PESO[c.status] || 0;
+  const nReps = Math.max(...vs.map(v => por[v].reps.length), 0);
+  return {
+    ex, vistas: vs, princ, por, checks, musculos,
+    reps: P ? P.reps : [], serie: P ? P.serie : [], nomeSerie: P ? P.nomeSerie : '',
+    notas: [...new Set(vs.flatMap(v => por[v].notas))],
+    nReps, nota: nReps ? Math.max(0, Math.round(nota * 10) / 10) : null
+  };
+}
+
+// Ângulo principal de um único quadro (para mostrar ao vivo na câmera).
+export function anguloAoVivo(ex, vista, f) {
+  const r = (ex === 'flexao' ? flexao : ex === 'agachamento' ? agachamento : abdominal)([f], vista);
+  return r.serie[0];
+}
+export function contaAoVivo(ex, vista, F) {
+  return (ex === 'flexao' ? flexao : ex === 'agachamento' ? agachamento : abdominal)(F, vista).reps.length;
 }
