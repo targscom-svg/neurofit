@@ -1,5 +1,5 @@
 import { FilesetResolver, PoseLandmarker } from './vendor/vision_bundle.mjs';
-import { EXERCICIOS, SEG, analisa, anguloAoVivo, contaAoVivo } from './analise.js';
+import { EXERCICIOS, MUSC, SEG, analisa, anguloAoVivo, contaAoVivo } from './analise.js';
 import { corpoSVG, criaAnimacao, repDoUsuario } from './corpo.js';
 
 {
@@ -30,11 +30,12 @@ const CENA = {
 
 // ---------- telas
 function tela(id) {
-  if (id !== 'res' && anim) { anim.para(); anim = null; }
+  if (id !== 'res') paraAnim();
   document.querySelectorAll('.tela').forEach(t => t.classList.toggle('on', t.id === 't-' + id));
   scrollTo(0, 0);
 }
-$('exs').innerHTML = Object.entries(EXERCICIOS).map(([k, e]) => `<button class="ex" data-ex="${k}"><span class="tile"><svg viewBox="0 0 78 54" aria-hidden="true">${FIG[k]}</svg></span><span><b>${e.nome}</b><span>Grave de lado e de frente</span></span>${ic('seta')}</button>`).join('');
+$('exs').innerHTML = Object.entries(EXERCICIOS).map(([k, e]) => `<button class="ex" data-ex="${k}"><span class="tile"><svg viewBox="0 0 78 54" aria-hidden="true">${FIG[k]}</svg></span><span><b>${e.nome}</b><span>${e.alvo.map(m => MUSC[m]).join(' e ')}</span></span>${ic('seta')}</button>`).join('');
+$('hero-corpo').innerHTML = corpoSVG([{ id: 'peito', pct: 40, alvo: true, estado: 'alvo' }, { id: 'abdomen', pct: 30, alvo: true, estado: 'alvo' }, { id: 'quadriceps', pct: 35, alvo: true, estado: 'alvo' }, { id: 'gluteos', pct: 30, alvo: true, estado: 'alvo' }, { id: 'ombro', pct: 30, estado: 'demais' }]);
 $('exs').addEventListener('click', e => {
   const b = e.target.closest('[data-ex]'); if (!b) return;
   if (b.dataset.ex !== ex) slots = { lateral: null, frontal: null };
@@ -49,16 +50,17 @@ function mostraGravar() {
   $('g-tit').textContent = E.nome;
   $('slots').innerHTML = Object.entries(E.vistas).map(([v, V]) => {
     const s = slots[v];
-    return `<div class="slot ${s ? 'cheio' : ''}">
-      <div class="cab"><b>${V.nome}</b>${s ? `<span class="tag ok">Pronto</span>` : v === 'lateral' ? '<span class="tag">Principal</span>' : ''}</div>
-      <div class="prev">${s?.thumb ? `<img src="${s.thumb}" alt="Prévia do vídeo ${V.nome.toLowerCase()}">` : CENA[ex + '-' + v]}</div>
+    return `<div class="slot ${s ? 'cheio' : ''}" data-v="${v}">
+      <div class="cab"><b>${V.nome}</b>${s ? `<span class="tag ok">Pronto</span>` : ''}</div>
+      <div class="prev" data-arrasta="${s ? v : ''}">${s?.thumb ? `<img src="${s.thumb}" alt="Prévia do vídeo ${V.nome.toLowerCase()}"><span class="arraste">Segure e arraste para trocar</span>` : CENA[ex + '-' + v]}</div>
       <p>${s ? `${s.reps} repetiç${s.reps === 1 ? 'ão' : 'ões'} lida${s.reps === 1 ? '' : 's'}` : esc(V.dica)}</p>
-      <div class="bts"><button class="cam" data-cam="${v}">${ic('cam')}${s ? 'Refazer' : 'Câmera'}</button><label class="btn">${ic('gal')}Galeria<input type="file" accept="video/*" data-gal="${v}"></label></div>
+      <div class="bts"><button class="cam" data-cam="${v}">${ic('cam')}${s ? 'Gravar de novo' : 'Gravar'}</button><label class="btn">${ic('gal')}Galeria<input type="file" accept="video/*" data-gal="${v}"></label></div>
     </div>`;
   }).join('');
   const n = Object.values(slots).filter(Boolean).length;
+  $('trocar').hidden = !n || Object.keys(E.vistas).length < 2;
   $('b-analisar').disabled = !n;
-  $('b-analisar-txt').textContent = !n ? 'Adicione pelo menos um vídeo' : n === 1 && Object.keys(E.vistas).length > 1 ? 'Dica: com o outro ângulo a análise fica mais completa' : 'Tudo pronto';
+  $('b-analisar-txt').textContent = !n ? 'Adicione pelo menos um vídeo' : n === 1 && Object.keys(E.vistas).length > 1 ? 'Com o outro ângulo a análise fica mais completa' : 'Tudo pronto';
   tela('gravar');
 }
 $('slots').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (b) abreCamera(b.dataset.cam); });
@@ -68,6 +70,47 @@ $('b-analisar').addEventListener('click', () => {
   R = analisa(ex, { lateral: slots.lateral?.F, frontal: slots.frontal?.F });
   mostraResultado();
 });
+
+// trocar vídeos de lugar (botão ou segurar e arrastar)
+function trocaSlots() {
+  const a = slots.lateral, b = slots.frontal;
+  slots = { lateral: b, frontal: a };
+  for (const v of ['lateral', 'frontal']) if (slots[v]) slots[v].reps = contaAoVivo(ex, v, slots[v].F);
+  mostraGravar();
+}
+$('b-trocar').addEventListener('click', trocaSlots);
+{
+  let timer = 0, arrastando = null, fant = null;
+  const sobre = (x, y) => document.elementFromPoint(x, y)?.closest('.slot');
+  $('slots').addEventListener('pointerdown', e => {
+    const p = e.target.closest('[data-arrasta]'); if (!p || !p.dataset.arrasta) return;
+    const de = p.dataset.arrasta, x0 = e.clientX, y0 = e.clientY;
+    timer = setTimeout(() => {
+      arrastando = de;
+      fant = document.createElement('div'); fant.className = 'fantasma';
+      fant.innerHTML = `<img src="${slots[de].thumb}" alt="">`;
+      fant.style.left = x0 + 'px'; fant.style.top = y0 + 'px';
+      document.body.append(fant);
+      navigator.vibrate?.(30);
+    }, 280);
+    p.setPointerCapture?.(e.pointerId);
+  });
+  addEventListener('pointermove', e => {
+    if (!arrastando) return;
+    fant.style.left = e.clientX + 'px'; fant.style.top = e.clientY + 'px';
+    document.querySelectorAll('.slot').forEach(s => s.classList.toggle('alvo-drop', s === sobre(e.clientX, e.clientY) && s.dataset.v !== arrastando));
+  });
+  const fim = e => {
+    clearTimeout(timer);
+    if (!arrastando) return;
+    const alvo = sobre(e.clientX, e.clientY);
+    fant?.remove(); fant = null;
+    document.querySelectorAll('.slot').forEach(s => s.classList.remove('alvo-drop'));
+    const de = arrastando; arrastando = null;
+    if (alvo && alvo.dataset.v !== de) trocaSlots();
+  };
+  addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+}
 
 // ---------- modelo de pose
 function setSt(c, txt) {
@@ -190,9 +233,10 @@ async function processaArquivo(file, vista) {
 }
 $('p-cancel').addEventListener('click', () => { cancelado = true; mostraGravar(); });
 
-// ---------- câmera ao vivo
-let stream = null, frente = false, gravando = false, rec = null, pedacos = [], t0 = 0, vivoRaf = 0, ultTs = 0, contagem = null, nF = 0, vistaCam = 'lateral', FC = [];
+// ---------- câmera em tela cheia
+let stream = null, frente = false, gravando = false, rec = null, pedacos = [], t0 = 0, vivoRaf = 0, ultTs = 0, contagem = null, nF = 0, vistaCam = 'lateral', FC = [], emPeOk = false, zoomMin = null;
 const PARTES = [['cabeça', [0]], ['ombros', [11, 12]], ['mãos', [15, 16]], ['quadril', [23, 24]], ['joelhos', [25, 26]], ['pés', [27, 28]]];
+const DEITADO = { 'flexao-lateral': 1, 'abdominal-lateral': 1 };
 function faltando(r) {
   const lm = r.landmarks?.[0];
   if (!lm) return ['corpo'];
@@ -200,52 +244,78 @@ function faltando(r) {
   return PARTES.filter(([, ids]) => !ids.some(ve)).map(([n]) => n);
 }
 function camErro(msg) { $('cam-erro').hidden = false; $('cam-erro-txt').textContent = msg; mostraGravar(); }
+function aviso(txt, ok) { const a = $('c-aviso'); a.textContent = txt; a.classList.toggle('ok', !!ok); }
+// o canvas fica exatamente em cima da área visível do vídeo (object-fit: contain)
+function ajustaCanvas() {
+  const cv = $('c-cv'), vw = innerWidth, vh = innerHeight;
+  if (!W || !H) return;
+  const k = Math.min(vw / W, vh / H), w = W * k, h = H * k;
+  Object.assign(cv.style, { width: w + 'px', height: h + 'px', left: (vw - w) / 2 + 'px', top: (vh - h) / 2 + 'px' });
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+}
+function confereGiro() {
+  const precisa = DEITADO[ex + '-' + vistaCam] && innerHeight > innerWidth && !emPeOk && !gravando;
+  $('c-girar').hidden = !precisa;
+  ajustaCanvas();
+}
+addEventListener('resize', () => { if (stream) confereGiro(); });
+$('c-girar-ok').addEventListener('click', () => { emPeOk = true; confereGiro(); });
+
 async function abreCamera(vista) {
-  vistaCam = vista;
+  vistaCam = vista; emPeOk = false;
   $('cam-erro').hidden = true;
   if (!navigator.mediaDevices?.getUserMedia) return camErro('Este navegador não deixa o app usar a câmera. Grave com o app de câmera do celular.');
   tela('cam');
-  $('c-tit').textContent = EXERCICIOS[ex].vistas[vista].nome;
+  const E = EXERCICIOS[ex];
+  $('c-tit').textContent = E.nome + ' · ' + E.vistas[vista].nome.toLowerCase();
   $('c-nome').textContent = { flexao: 'Cotovelo', agachamento: 'Joelho', abdominal: 'Tronco' }[ex];
   $('c-reps').textContent = '0'; $('c-ang').textContent = '–';
-  $('c-gravar').disabled = true; $('c-parar').disabled = true;
-  $('c-badge').hidden = false; $('c-badge').textContent = 'Abrindo a câmera…';
+  $('c-guia').innerHTML = CENA[ex + '-' + vista];
+  $('c-gravar').disabled = true; $('c-gravar').classList.remove('gravando');
+  aviso('Abrindo a câmera…');
+  confereGiro();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: frente ? 'user' : 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: frente ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
   } catch (e) {
     return camErro(e?.name === 'NotAllowedError' ? 'Você não permitiu a câmera. Libere a câmera para este site nas configurações do navegador, ou grave com o app de câmera.' : 'Não consegui abrir a câmera aqui. Grave com o app de câmera do celular.');
   }
+  // grande-angular (0,5x) quando o celular permite
+  const trilha = stream.getVideoTracks()[0], caps = trilha.getCapabilities?.() || {};
+  zoomMin = caps.zoom && caps.zoom.min < 1 ? caps.zoom.min : null;
+  $('c-zoom').hidden = !zoomMin;
+  if (zoomMin) { try { await trilha.applyConstraints({ advanced: [{ zoom: zoomMin }] }); $('c-zoom').textContent = '1x'; } catch (e) { } }
   const v = $('c-vid');
   v.srcObject = stream;
   try { await v.play(); } catch (e) { }
   if (!v.videoWidth) await espera(v, 'loadeddata', 5000);
   W = v.videoWidth; H = v.videoHeight;
-  const pal = $('c-palco');
-  pal.classList.toggle('espelho', frente);
-  pal.style.aspectRatio = W + ' / ' + H; pal.style.maxWidth = `min(100%, calc(58vh * ${W / H}))`;
-  const cv = $('c-cv'); cv.width = W; cv.height = H;
-  $('c-badge').textContent = 'Carregando a IA de visão…';
+  $('t-cam').classList.toggle('espelho', frente);
+  ajustaCanvas();
+  aviso('Carregando a IA de visão…');
   try { await carregaModelo(); } catch (e) { return camErro('Não consegui carregar a IA de visão: ' + (e?.message || e)); }
-  $('c-badge').hidden = true;
   $('c-gravar').disabled = false;
   cancelAnimationFrame(vivoRaf); vivo();
 }
+$('c-zoom').addEventListener('click', async () => {
+  const t = stream?.getVideoTracks()[0]; if (!t || !zoomMin) return;
+  const largo = $('c-zoom').textContent === '0,5x';
+  try { await t.applyConstraints({ advanced: [{ zoom: largo ? zoomMin : 1 }] }); $('c-zoom').textContent = largo ? '1x' : '0,5x'; } catch (e) { }
+});
 function vivo() {
   const v = $('c-vid'), cv = $('c-cv'), ctx = cv.getContext('2d');
   if (!stream) return;
   if (v.readyState >= 2) {
+    if (v.videoWidth !== W || v.videoHeight !== H) { W = v.videoWidth; H = v.videoHeight; ajustaCanvas(); }
     const agora = performance.now(), ts = Math.max(ultTs + 1, Math.round(agora)); ultTs = ts;
     let r = null;
     try { r = modelo.detectForVideo(v, ts); } catch (e) { }
     if (r) {
       ctx.clearRect(0, 0, cv.width, cv.height);
       const f = quadro(0, r);
-      desenha(ctx, f, 1, 1, new Set(), Math.max(4, W / 150));
+      desenha(ctx, f, 1, 1, new Set(), Math.max(4, Math.max(W, H) / 220));
       const falta = faltando(r);
-      $('c-st').querySelector('.dot').className = 'dot ' + (falta.length ? 'err' : 'ok');
-      $('c-st-txt').textContent = !r.landmarks?.length ? 'Não estou vendo ninguém. Afaste o celular.'
-        : falta.length ? 'Não estou vendo: ' + falta.join(', ') + '. Afaste o celular ou ajuste o ângulo.'
-        : gravando ? 'Gravando. Faça as repetições no seu ritmo.' : 'Corpo inteiro visível. Pode gravar.';
+      $('c-guia').hidden = !!r.landmarks?.length;
+      aviso(!r.landmarks?.length ? 'Fique dentro do contorno' : falta.length ? 'Fora da imagem: ' + falta.join(', ') : gravando ? 'Gravando · corpo inteiro visível' : 'Corpo inteiro visível · pode gravar', r.landmarks?.length && !falta.length);
       if (gravando) {
         f.t = (agora - t0) / 1000; FC.push(f);
         $('c-tempo').textContent = Math.floor(f.t / 60) + ':' + String(Math.floor(f.t % 60)).padStart(2, '0');
@@ -264,7 +334,7 @@ function fechaCamera() {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
 }
 function comecaGravacao() {
-  $('c-gravar').disabled = true;
+  $('c-gravar').disabled = true; $('c-girar').hidden = true;
   let n = 5; const c = $('c-conta'); c.hidden = false; c.textContent = n;
   contagem = setInterval(() => {
     if (--n > 0) { c.textContent = n; return; }
@@ -273,98 +343,140 @@ function comecaGravacao() {
     const tipos = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     const mime = window.MediaRecorder ? tipos.find(t => MediaRecorder.isTypeSupported?.(t)) : null;
     try {
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3000000 } : undefined);
       rec.ondataavailable = e => { if (e.data.size) pedacos.push(e.data); };
       rec.start(500);
     } catch (e) { rec = null; }
     t0 = performance.now(); gravando = true;
-    $('c-rec').hidden = false; $('c-parar').disabled = false;
+    $('c-rec').hidden = false; $('c-gravar').disabled = false; $('c-gravar').classList.add('gravando');
   }, 1000);
 }
 async function paraGravacao() {
   if (!gravando) return;
-  gravando = false; $('c-parar').disabled = true; $('c-rec').hidden = true;
+  gravando = false; $('c-gravar').classList.remove('gravando'); $('c-rec').hidden = true;
   const tipo = rec?.mimeType || 'video/webm';
   if (rec && rec.state !== 'inactive') await new Promise(r => { rec.onstop = r; rec.stop(); });
   fechaCamera();
   if (FC.filter(f => f.p).length < 10) { camErro('Quase não vi seu corpo na gravação. Confira a distância e a luz e tente de novo.'); return; }
-  tela('proc'); $('p-txt').textContent = 'Guardando o vídeo…'; $('p-bar').style.width = '100%';
+  tela('proc'); $('p-tit').textContent = 'Guardando o vídeo…'; $('p-txt').textContent = 'Quase pronto…'; $('p-bar').style.width = '100%';
   await guardaSlot(vistaCam, FC, pedacos.length ? URL.createObjectURL(new Blob(pedacos, { type: tipo })) : null);
 }
-$('c-gravar').addEventListener('click', comecaGravacao);
-$('c-parar').addEventListener('click', paraGravacao);
+$('c-gravar').addEventListener('click', () => gravando ? paraGravacao() : comecaGravacao());
 $('c-voltar').addEventListener('click', () => { fechaCamera(); mostraGravar(); });
 $('c-trocar').addEventListener('click', () => { if (gravando) return; fechaCamera(); frente = !frente; abreCamera(vistaCam); });
 
 // ---------- resultado
-let raf = 0, vistaVideo = 'lateral';
+let raf = 0, vistaVideo = 'lateral', animCfg = null;
 function pararVideo() { cancelAnimationFrame(raf); const v = $('r-vid'); if (!v.paused) v.pause(); }
+function paraAnim() { if (anim) { anim.para(); anim = null; } }
 const SEV = { erro: 'Risco alto', atencao: 'Atenção', leve: 'Ajuste fino' };
 const ICK = { ok: 'ok', leve: 'ex', atencao: 'ex', erro: 'x' };
+const lista = ns => ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0] || '';
+
+function abreAba(a) {
+  for (const b of document.querySelectorAll('.abas button')) b.setAttribute('aria-selected', b.dataset.aba === a);
+  for (const p of document.querySelectorAll('.painel')) p.classList.toggle('on', p.id === 'p-' + a);
+  if (a === 'mov') iniciaAnim(); else paraAnim();
+  if (a !== 'vid') pararVideo();
+  if (a === 'vid') mostraVideo(vistaVideo);
+}
+document.querySelector('.abas').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (b) abreAba(b.dataset.aba); });
+$('d-seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  for (const x of $('d-seg').children) x.setAttribute('aria-pressed', x === b);
+  $('d-err').hidden = b.dataset.d !== 'err'; $('d-ok').hidden = b.dataset.d !== 'ok';
+});
 
 function mostraResultado() {
   const E = EXERCICIOS[ex];
-  const ruins = R.checks.filter(c => !['ok', 'info'].includes(c.status));
-  const nota = R.nota;
+  const ruins = R.checks.filter(c => !['ok', 'info'].includes(c.status)), bons = R.checks.filter(c => c.status === 'ok');
+  const nota = R.nota, temErro = ruins.some(c => c.status === 'erro');
   $('r-nota').innerHTML = nota == null ? '–' : `${String(nota).replace('.', ',')}<small>de 10</small>`;
   $('r-arco').style.strokeDashoffset = 264 * (1 - (nota || 0) / 10);
-  $('r-veredito').textContent = nota == null ? 'Repetições não lidas' : ruins.some(c => c.status === 'erro') ? 'Risco de lesão' : nota >= 8.5 ? 'Execução boa' : 'Precisa de ajustes';
-  $('r-veredito').style.color = nota == null ? '' : ruins.some(c => c.status === 'erro') ? 'var(--erro)' : nota >= 8.5 ? 'var(--ok)' : '#d97706';
-  const ne = ruins.filter(c => c.status !== 'leve').length, nl = ruins.length - ne;
-  $('r-sub').textContent = nota == null ? 'Grave de novo seguindo a instrução de posição.' : `${E.nome} · ${R.nReps} repetiç${R.nReps === 1 ? 'ão' : 'ões'}${ne ? ` · ${ne} erro${ne > 1 ? 's' : ''}` : ''}${nl ? ` · ${nl} ajuste${nl > 1 ? 's' : ''}` : ''}`;
+  $('r-veredito').textContent = nota == null ? 'Não deu para ler' : temErro ? 'Risco de lesão' : nota >= 8.5 ? 'Execução boa' : 'Precisa ajustar';
+  $('r-veredito').style.color = nota == null ? '#fff' : temErro ? '#fca5a5' : nota >= 8.5 ? '#6ee7b7' : '#fcd34d';
+  $('r-sub').textContent = nota == null ? 'Grave de novo seguindo o contorno na câmera.' : `${E.nome} · ${R.nReps} repetiç${R.nReps === 1 ? 'ão' : 'ões'}`;
   $('r-chips').innerHTML = Object.entries(E.vistas).map(([v, V]) => `<span class="chip">${V.nome} ${R.vistas.includes(v) ? '✓' : '–'}</span>`).join('');
 
-  // o que corrigir
-  $('r-fix-tit').textContent = ruins.length ? 'O que corrigir' : 'Resultado';
-  $('r-fix').innerHTML = !R.nReps ? `<div class="fix atencao"><h3>Não consegui contar as repetições</h3><div class="faca">${ic('dica')}<span>${esc(R.notas[0] || 'Deixe o corpo inteiro no quadro, com a câmera parada, e faça pelo menos 3 repetições.')}</span></div></div>`
-    : ruins.length ? ruins.map(c => `<div class="fix ${c.status}">
-      <div class="t"><h3>${esc(c.titulo)}</h3><span class="sev">${SEV[c.status]}</span></div>
+  // diagnóstico: o que errei / o que acertei
+  $('n-err').textContent = ruins.length; $('n-ok').textContent = bons.length;
+  const p1 = ruins[0];
+  const itemErro = (c, i) => `<div class="item ${c.status}"><span class="i">${ic(ICK[c.status])}</span><div>
+      <h3>${esc(c.titulo)}<span class="val">${esc(c.valor)}</span></h3>
       <div class="faca">${ic('dica')}<span>${esc(c.dica)}</span></div>
       ${c.detalhe || c.musculos || c.risco ? `<details><summary>Por que isso importa</summary><dl>
-        ${c.detalhe ? `<dd>${esc(c.detalhe)}</dd>` : ''}${c.musculos ? `<dt>Músculos</dt><dd>${esc(c.musculos)}</dd>` : ''}${c.risco ? `<dt>Risco</dt><dd>${esc(c.risco)}</dd>` : ''}</dl></details>` : ''}
-      ${c.t != null ? `<button class="link ver" data-v="${c.vista}" data-t="${c.t}">Ver no vídeo ${c.vista === 'frontal' ? 'de frente' : 'de lado'} ›</button>` : ''}
-    </div>`).join('')
-    : '<div class="tudo-ok">Nenhum erro encontrado. Continue assim!</div>';
-  $('r-fix').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { mostraVideo(b.dataset.v, +b.dataset.t); $('r-palco').scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
-
-  // checagem
-  $('r-grade').innerHTML = R.checks.map(c => `<div class="ck ${c.status}"><span class="i">${ic(ICK[c.status] || 'ok')}</span><span><b>${esc(c.nome)}</b><span>${esc(c.valor)}${c.status !== 'ok' ? ' · ideal ' + esc(c.ideal) : ''}</span></span></div>`).join('');
+        ${c.detalhe ? `<dd>${esc(c.detalhe)}</dd>` : ''}${c.musculos ? `<dt>Músculos</dt><dd>${esc(c.musculos)}</dd>` : ''}${c.risco ? `<dt>Risco</dt><dd>${esc(c.risco)}</dd>` : ''}${c.status !== 'leve' ? `<dt>Ideal</dt><dd>${esc(c.ideal)}</dd>` : ''}</dl></details>` : ''}
+      ${c.t != null ? `<button class="link ver" data-v="${c.vista}" data-t="${c.t}">Ver no meu vídeo ›</button>` : ''}
+    </div></div>`;
+  $('d-err').innerHTML = !R.nReps ? `<div class="primeiro"><small>NÃO CONSEGUI LER</small><h3>As repetições não foram detectadas</h3><div class="faca">${ic('dica')}<span>Deixe o corpo inteiro dentro do contorno, com o celular parado, e faça pelo menos 3 repetições.</span></div></div>`
+    : !ruins.length ? '<div class="vazio">Nenhum erro encontrado. Execução limpa!</div>'
+    : `<div class="primeiro"><small>CORRIJA PRIMEIRO</small><h3>${esc(p1.titulo)}</h3><div class="faca">${ic('dica')}<span>${esc(p1.dica)}</span></div>${p1.t != null ? `<button class="link ver" data-v="${p1.vista}" data-t="${p1.t}">Ver no meu vídeo ›</button>` : ''}</div>`
+      + (ruins.length > 1 ? `<h3 style="margin:18px 0 0">Também corrigir</h3>` + ruins.slice(1).map(itemErro).join('') : '');
+  $('d-ok').innerHTML = bons.length ? bons.map(c => `<div class="item ok"><span class="i">${ic('ok')}</span><div><h3>${esc(c.nome)}<span class="val">${esc(c.valor)}</span></h3><p class="nota-txt" style="margin:2px 0 0">Ideal: ${esc(c.ideal)}</p></div></div>`).join('') : '<p class="nota-txt">Ainda nenhum item certo. Comece pelo primeiro erro da lista.</p>';
   $('r-notas').innerHTML = R.notas.map(n => `<p class="nota-txt">${esc(n)}</p>`).join('');
+  $('d-err').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vistaVideo = b.dataset.v; abreAba('vid'); mostraVideo(b.dataset.v, +b.dataset.t); } };
+  $('d-seg').firstElementChild.click();
 
   // músculos
+  const alvo = R.musculos.filter(m => m.alvo), demais = R.musculos.filter(m => m.estado === 'demais'), pouco = R.musculos.filter(m => m.estado === 'pouco');
+  $('m-frase').textContent = demais.length ? `O exercício é para ${lista(alvo.map(m => m.nome.toLowerCase()))}, mas ${lista(demais.map(m => m.nome.toLowerCase()))} ${demais.length > 1 ? 'estão' : 'está'} trabalhando demais.`
+    : pouco.length ? `${lista(pouco.map(m => m.nome))} ${pouco.length > 1 ? 'estão' : 'está'} trabalhando menos do que deveria.` : `${lista(alvo.map(m => m.nome))}: trabalhando como deveria.`;
   $('r-corpo').innerHTML = corpoSVG(R.musculos);
-  const rotulo = { alvo: 'alvo', pouco: 'alvo · trabalhando pouco', demais: 'trabalhando demais', normal: 'ajudando' };
+  const rotulo = { alvo: 'deveria trabalhar · ok', pouco: 'deveria trabalhar · está pouco', demais: 'trabalhando demais', normal: 'ajudando' };
   $('r-musc').innerHTML = R.musculos.map(m => `<div class="mrow"><span>${esc(m.nome)}<small>${rotulo[m.estado]}</small></span><div class="barra"><i class="${m.estado}" style="width:${m.pct}%"></i></div><b>${m.pct}%</b></div>`).join('');
 
-  // animação
-  tela('res');
-  $('anim').style.height = { flexao: '170px', agachamento: '260px', abdominal: '190px' }[ex];
-  anim = criaAnimacao($('anim'), ex, { alvo: E.alvo, demais: R.musculos.filter(m => m.estado === 'demais').map(m => m.id) });
+  // movimento: prepara a repetição do usuário para comparar
   const lat = R.por.lateral;
-  let seq = null;
+  let seq = null, errosLat = [];
   if (lat?.reps.length) {
-    const c = R.checks.find(c => c.vista === 'lateral' && c.status !== 'ok' && c.reps.length);
+    errosLat = R.checks.filter(c => c.vista === 'lateral' && !['ok', 'info'].includes(c.status));
+    const c = errosLat.find(c => c.reps.length);
     const rep = lat.reps.find(r => c?.reps.includes(r.n)) || lat.reps[0];
-    seq = repDoUsuario(ex, slots.lateral.F, lat.lado, rep);
+    seq = repDoUsuario(ex, slots.lateral.F, lat.lado, rep, lat.serie);
   }
-  anim.usuario(seq);
-  $('anim-comp').disabled = !seq;
-  const modo = m => {
-    for (const b of $('anim-modo').children) b.setAttribute('aria-pressed', b.dataset.m === m);
-    anim.comparar(m === 'comparar'); anim.reinicia();
-    $('anim-txt').textContent = m === 'comparar' ? 'Linha vermelha tracejada: o seu movimento (vídeo de lado). Boneco: o jeito certo.' : seq ? 'O boneco mostra o movimento certo; em verde, os músculos que devem trabalhar.' : 'O boneco mostra o movimento certo. Grave de lado para comparar com o seu.';
-  };
-  $('anim-modo').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) modo(b.dataset.m); };
-  modo('certo');
+  animCfg = { seq, erros: errosLat.filter(c => c.status !== 'leve').slice(0, 2), modo: seq ? 'sobrepor' : 'certo', vel: 1 };
 
-  // vídeos
+  // vídeo
   $('r-vistas').innerHTML = R.vistas.map(v => `<button data-v="${v}">${E.vistas[v].nome}</button>`).join('');
   $('r-vistas').hidden = R.vistas.length < 2;
   $('r-vistas').onclick = e => { const b = e.target.closest('[data-v]'); if (b) mostraVideo(b.dataset.v); };
-  mostraVideo(R.princ || R.vistas[0]);
+  vistaVideo = R.princ || R.vistas[0];
 
+  tela('res');
+  abreAba('diag');
   salvaHist();
   iniciaIA();
+}
+
+function iniciaAnim() {
+  if (anim || !animCfg) return;
+  const E = EXERCICIOS[ex], c = $('anim');
+  const alturas = { flexao: [180, 330], agachamento: [280, 460], abdominal: [200, 360] }[ex];
+  const ajusta = () => { c.style.height = (animCfg.modo === 'lado' ? alturas[1] : alturas[0]) + 'px'; };
+  ajusta();
+  anim = criaAnimacao(c, ex, { alvo: E.alvo, demais: R.musculos.filter(m => m.estado === 'demais').map(m => m.id), erros: animCfg.erros });
+  anim.usuario(animCfg.seq);
+  anim.velocidade(animCfg.vel);
+  const pos = $('a-pos');
+  anim.aoMudar(u => { pos.value = Math.round(u * 1000); });
+  const txt = {
+    certo: 'O boneco faz o movimento certo. Em verde, os músculos que devem trabalhar.',
+    sobrepor: 'Boneco cinza: o jeito certo. Sombra vermelha: o seu movimento, no mesmo ritmo.',
+    lado: 'Em cima o jeito certo, embaixo o seu. Os círculos vermelhos mostram onde está o erro.'
+  };
+  const modo = m => {
+    animCfg.modo = m; ajusta(); anim.modo(m);
+    for (const b of $('anim-modo').children) b.setAttribute('aria-pressed', b.dataset.m === m);
+    $('anim-txt').textContent = animCfg.seq || m === 'certo' ? txt[m] : 'Para comparar com o seu movimento, grave o vídeo de lado.';
+  };
+  for (const b of $('anim-modo').children) b.disabled = b.dataset.m !== 'certo' && !animCfg.seq;
+  $('anim-modo').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) modo(b.dataset.m); };
+  $('a-play').onclick = () => { anim.tocar(!anim.tocando); $('a-play').innerHTML = ic(anim.tocando ? 'pause' : 'play'); };
+  $('a-play').innerHTML = ic('pause');
+  pos.oninput = () => { anim.tocar(false); $('a-play').innerHTML = ic('play'); anim.posicao(pos.value / 1000); };
+  $('a-vel').onclick = () => { animCfg.vel = animCfg.vel === 1 ? .5 : animCfg.vel === .5 ? .25 : 1; anim.velocidade(animCfg.vel); $('a-vel').textContent = String(animCfg.vel).replace('.', ',') + 'x'; };
+  $('a-vel').textContent = String(animCfg.vel).replace('.', ',') + 'x';
+  modo(animCfg.modo);
 }
 
 async function mostraVideo(vista, tIr) {
@@ -403,7 +515,7 @@ async function mostraVideo(vista, tIr) {
   if (!s.url) return;
   if (v.dataset.src !== s.url) { v.src = s.url; v.dataset.src = s.url; await preparaVideo(v); }
   const t = tIr ?? A.reps[0]?.t;
-  if (t != null) await busca(v, t); else desenhaAgora();
+  if (t != null) await busca(v, t);
   desenhaAgora();
 }
 
@@ -411,15 +523,15 @@ async function mostraVideo(vista, tIr) {
 const usaSample = (async () => { try { sample = await window.claude?.use?.('sample'); } catch (e) { sample = null; } return sample; })();
 async function iniciaIA() {
   await usaSample;
-  $('ia-sec').hidden = !sample || !R.nReps;
-  if (!sample || !R.nReps) return;
   const box = $('ia');
-  box.innerHTML = '<p class="status"><span class="spin"></span>A IA está revisando sua execução…</p>';
+  box.hidden = !sample || !R.nReps;
+  if (box.hidden) return;
+  box.innerHTML = '<p class="status" style="margin:0"><span class="spin"></span>A IA está revisando sua execução…</p>';
   const dados = { exercicio: EXERCICIOS[ex].nome, cameras: R.vistas, repeticoes: R.nReps, checagens: R.checks.map(c => ({ item: c.nome, status: c.status, valor: c.valor, ideal: c.ideal, problema: c.status !== 'ok' ? c.titulo : undefined })), musculos_pct: R.musculos.map(m => ({ musculo: m.nome, pct: m.pct, estado: m.estado })) };
   try {
-    const r = await sample.json(`Você é personal trainer e fisioterapeuta. Com base nestas medições automáticas de ${dados.exercicio}, escreva um diagnóstico MUITO curto e prático em português do Brasil, falando com o aluno ("você"). JSON: {"resumo":"1 frase","prioridade":"a correção mais importante, 1 frase","exercicio_corretivo":"nome + como fazer em 1 frase"}\n\n${JSON.stringify(dados)}`, { modelTier: 'default' });
-    box.innerHTML = `<p><b>${esc(r.resumo)}</b></p><div class="faca">${ic('dica')}<span>${esc(r.prioridade)}</span></div><p class="nota-txt"><b>Exercício corretivo:</b> ${esc(r.exercicio_corretivo)}</p>`;
-  } catch (e) { $('ia-sec').hidden = true; }
+    const r = await sample.json(`Você é personal trainer e fisioterapeuta. Com base nestas medições automáticas de ${dados.exercicio}, escreva um diagnóstico MUITO curto e prático em português do Brasil, falando com o aluno ("você"). JSON: {"resumo":"1 frase","exercicio_corretivo":"nome + como fazer em 1 frase"}\n\n${JSON.stringify(dados)}`, { modelTier: 'default' });
+    box.innerHTML = `<b>Comentário da IA</b><p style="margin:6px 0 0">${esc(r.resumo)}</p><p class="nota-txt"><b>Exercício corretivo:</b> ${esc(r.exercicio_corretivo)}</p>`;
+  } catch (e) { box.hidden = true; }
 }
 
 $('r-refazer').addEventListener('click', () => { pararVideo(); mostraGravar(); });

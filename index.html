@@ -2,164 +2,228 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1220">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
 <title>Neurofit</title>
-<meta name="claude:search" content="Neurofit é um app de celular que analisa a postura em vídeos de exercícios físicos. A pessoa escolhe flexão, agachamento ou abdominal, grava de lado e de frente, e o app marca os pontos do corpo, conta as repetições e mostra numa checagem colorida o que está certo e errado. Um boneco de músculos mostra o músculo alvo e o sobrecarregado, e uma animação mostra a execução correta.">
+<meta name="claude:search" content="Neurofit é um app de celular que analisa a postura em vídeos de exercícios físicos. A pessoa escolhe flexão, agachamento ou abdominal, grava de lado e de frente com a câmera em tela cheia, e o app mostra o que ela errou e o que acertou, um boneco de músculos com o músculo alvo e o sobrecarregado, e uma animação comparando o movimento dela com o correto.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800;1,900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3f6fb,#0b1220);--card:light-dark(#ffffff,#131c2e);--card2:light-dark(#eef3fa,#1a253b);
---ink:light-dark(#0f172a,#e8eef8);--mut:light-dark(#5b6679,#93a0b6);--line:light-dark(#dde4ee,#24304a);
---azul:#1463ff;--verde:#12b76a;--grad:linear-gradient(135deg,#1463ff,#12b76a);
---erro:#ef4444;--aten:#f59e0b;--leve:#3b82f6;--ok:#12b76a;
---erroS:light-dark(#fee4e2,#3b1618);--atenS:light-dark(#fef0c7,#3a2a0b);--leveS:light-dark(#dbe8ff,#152448);--okS:light-dark(#d1fadf,#0e3324);
---m0:light-dark(#cbd5e1,#334155);--pele:light-dark(#94a3b8,#475569)}
+--bg:light-dark(#f2f5fa,#0a1020);--card:light-dark(#ffffff,#121a2e);--card2:light-dark(#eaf0f8,#1a2440);
+--ink:light-dark(#0b1324,#eaf0fa);--mut:light-dark(#5a6680,#8f9cb8);--line:light-dark(#dbe3ef,#232f4d);
+--azul:#1463ff;--verde:#10c27a;--grad:linear-gradient(120deg,#1463ff 0%,#0ea5e9 50%,#10c27a 100%);
+--erro:#ef4444;--aten:#f59e0b;--ok:#10b26e;
+--erroS:light-dark(#fee2e2,#3a1519);--atenS:light-dark(#fef3c7,#38290a);--okS:light-dark(#d6f7e7,#0c3224);--azulS:light-dark(#dde8ff,#14234a);
+--m0:light-dark(#d3dbe7,#2c3a58);--pele:light-dark(#a9b6ca,#4b5a78);--contorno:light-dark(#64748b,#0a1020);--chao:light-dark(#cbd5e1,#2c3a58);
+--sombra:0 1px 2px rgba(10,16,32,.06),0 6px 24px rgba(10,16,32,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{line-height:1.1;margin:0;font-weight:700}h2{font-size:22px}h3{font-size:18px}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}h2{font-size:21px}h3{font-size:17px}
 button,label.btn{font:600 16px Outfit,sans-serif;border:0;border-radius:14px;min-height:48px;padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);background:var(--card2)}
-button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.4;cursor:default}
 button:focus-visible,label.btn:focus-within{outline:3px solid var(--azul);outline-offset:2px}
-.pri{background:var(--grad);color:#fff}.link{background:none;min-height:44px;padding:8px 4px;color:var(--mut);font-weight:500}
+.pri{background:var(--grad);color:#fff;box-shadow:0 6px 20px rgba(20,99,255,.3)}.link{background:none;min-height:44px;padding:8px 4px;color:var(--mut);font-weight:500}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 svg.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px}
+/* marca */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:62px}
 .marca{display:flex;align-items:center;gap:10px;background:none;padding:0;min-height:44px}
-.marca svg{width:36px;height:36px}
-.nome{font:800 24px Outfit,sans-serif;letter-spacing:.5px}.nome .n{color:var(--azul)}.nome .f{color:var(--verde)}
-.tela{display:none;padding-bottom:110px}.tela.on{display:block}
-.hero{border-radius:24px;background:var(--grad);color:#fff;padding:22px;margin-top:8px;position:relative;overflow:hidden}
-.hero h1{font-size:30px;font-weight:800;max-width:16ch}.hero p{margin:8px 0 0;opacity:.9;max-width:36ch}
-.hero svg.fundo{position:absolute;right:-20px;bottom:-26px;width:170px;opacity:.18}
+.marca svg{width:40px;height:40px;filter:drop-shadow(0 4px 10px rgba(20,99,255,.35))}
+.nome{font:900 italic 26px/1 "Exo 2",Outfit,sans-serif;letter-spacing:.5px}
+.nome .n{color:var(--azul)}.nome .f{background:linear-gradient(90deg,#0ea5e9,#10c27a);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:3px}
+.tela{display:none;padding-bottom:120px}.tela.on{display:block}
+/* início */
+.hero{border-radius:28px;background:radial-gradient(120% 140% at 0% 0%,#1d3fae 0%,#0b1630 55%,#062a22 100%);color:#fff;padding:22px;margin-top:6px;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center;overflow:hidden;position:relative}
+.hero h1{font-size:30px;font-weight:800;line-height:1.05}.hero h1 em{font-style:normal;background:linear-gradient(90deg,#60a5fa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:10px 0 0;color:#b9c6e4;font-size:15px}
+.hero .corpo-h{width:130px}.hero .corpo-h text{display:none}.hero .corpo-h .pele{fill:#2a3a63}
+.passos{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}.passos span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.1);color:#dbe6ff}
 .sec{margin-top:24px}.sec>h2{margin-bottom:12px}
 .exs{display:grid;gap:12px}
-.ex{display:grid;grid-template-columns:84px minmax(0,1fr) 24px;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:12px;text-align:start;width:100%;min-height:96px;border:1px solid var(--line)}
-.ex .tile{width:84px;height:72px;border-radius:16px;background:var(--card2);display:grid;place-items:center}
-.ex .tile svg{width:74px;height:52px}
+.ex{display:grid;grid-template-columns:76px minmax(0,1fr) 24px;align-items:center;gap:14px;background:var(--card);border-radius:22px;padding:12px;text-align:start;width:100%;min-height:96px;box-shadow:var(--sombra)}
+.ex .tile{width:76px;height:72px;border-radius:18px;background:var(--grad);display:grid;place-items:center}
+.ex .tile svg{width:64px;height:46px}
 .ex b{font-size:20px;display:block}.ex span{color:var(--mut);font-size:14px;font-weight:400}
-.fig{stroke:var(--azul);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;fill:none}.fig .hd{fill:var(--verde);stroke:none}
-.chao{stroke:var(--line);stroke-width:3}
+.ex>svg.ic{color:var(--mut)}
+.fig{stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;fill:none}.fig .hd{fill:#fff;stroke:none}
+.chao{stroke:rgba(255,255,255,.5);stroke-width:3}
 .status{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;margin:14px 0 0}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--aten);flex:none}.dot.ok{background:var(--ok)}.dot.err{background:var(--erro)}
-.hrow{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;font-size:15px;align-items:center}
+.hrow{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--card);border-radius:16px;margin-bottom:8px;font-size:15px;align-items:center;box-shadow:var(--sombra)}
 .hrow span{color:var(--mut);font-size:13px}.nota-mini{font-weight:800;font-size:20px}
 /* gravar */
-.topo{display:flex;align-items:center;gap:8px;padding:6px 0}
-.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
-@media(max-width:380px){.slots{grid-template-columns:minmax(0,1fr)}}
-.slot{background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px}
-.slot.cheio{border:2px solid var(--verde)}
-.slot .cab{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.slot .cab b{font-size:18px}
-.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--leveS);color:var(--azul);white-space:nowrap}
-.tag.ok{background:var(--okS);color:var(--ok)}
-.prev{aspect-ratio:4/3;border-radius:14px;background:#0b1220;display:grid;place-items:center;overflow:hidden}
-.prev svg{width:90%;height:90%}.prev img{width:100%;height:100%;object-fit:cover}
+.topo{display:flex;align-items:center;gap:8px;padding:4px 0}
+.sub{color:var(--mut);margin:4px 0 0;font-size:15px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px;position:relative}
+.slot{background:var(--card);border:2px dashed var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sombra);transition:border-color .15s,transform .15s}
+.slot.cheio{border:2px solid var(--verde)}.slot.alvo-drop{border-color:var(--azul);transform:scale(1.02)}
+.slot .cab{display:flex;justify-content:space-between;align-items:center;gap:6px}.slot .cab b{font-size:18px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--azulS);color:var(--azul);white-space:nowrap}.tag.ok{background:var(--okS);color:var(--ok)}
+.prev{aspect-ratio:4/3;border-radius:14px;background:#0a1020;display:grid;place-items:center;overflow:hidden;position:relative;touch-action:none}
+.prev svg{width:88%;height:88%}.prev img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.prev .arraste{position:absolute;bottom:6px;left:6px;right:6px;font-size:11px;font-weight:600;color:#fff;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px;text-align:center}
 .slot p{margin:0;font-size:13px;color:var(--mut);line-height:1.35}
-.slot .bts{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.slot .bts button,.slot .bts label{min-height:44px;font-size:14px;padding:6px;border-radius:12px}
+.slot .bts{display:grid;gap:6px}
+.slot .bts button,.slot .bts label{min-height:44px;font-size:15px;padding:6px;border-radius:12px}
 .slot .bts .cam{background:var(--azul);color:#fff}
-.barra-fixa{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);z-index:6}
-.barra-fixa .wrap{padding:0;display:grid;gap:6px}.barra-fixa button{width:100%;font-size:18px;min-height:54px}
+.trocar{display:flex;justify-content:center;margin-top:10px}.trocar button{min-height:44px;font-size:15px;background:var(--card);box-shadow:var(--sombra)}
+.fantasma{position:fixed;z-index:50;width:120px;border-radius:12px;overflow:hidden;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:.92;transform:translate(-50%,-50%) rotate(-3deg)}
+.fantasma img{width:100%;display:block}
+.barra-fixa{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);z-index:6}
+.barra-fixa .wrap{padding:0;display:grid;gap:6px}.barra-fixa button{width:100%;font-size:18px;min-height:56px;border-radius:18px}
 .barra-fixa small{text-align:center;color:var(--mut)}
-.erro-cam{background:var(--erroS);border-radius:14px;padding:12px;margin-top:12px;font-size:15px}
-/* câmera e vídeo */
+.erro-cam{background:var(--erroS);border-radius:16px;padding:12px;margin-top:12px;font-size:15px}
+/* câmera em tela cheia */
+#t-cam{position:fixed;inset:0;z-index:20;background:#000;padding:0}
+#t-cam.on{display:block}
+#c-vid,#c-cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#c-cv{pointer-events:none}
+.espelho #c-vid,.espelho #c-cv{transform:scaleX(-1)}
+.guia{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.guia svg{width:min(86vw,86vh*1.6);max-height:80vh;opacity:.35}
+.guia .fig{stroke:#fff;stroke-dasharray:10 8}
+.cam-topo{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.cam-topo button{background:rgba(255,255,255,.16);color:#fff;min-height:44px;min-width:44px;padding:8px 12px;border-radius:99px;backdrop-filter:blur(6px)}
+.cam-topo b{flex:1;color:#fff;text-align:center;font-size:16px}
+.cam-aviso{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);max-width:92%;display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;color:#fff;background:rgba(239,68,68,.9)}
+.cam-aviso.ok{background:rgba(16,178,110,.92)}
+.girar{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);color:#fff;text-align:center;padding:24px;z-index:2}
+.girar svg{width:72px;height:72px;margin:0 auto 10px;display:block;stroke:#fff;fill:none;stroke-width:2;animation:gira 2s ease-in-out infinite}
+@keyframes gira{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.girar b{font-size:20px;display:block}.girar p{margin:6px 0 14px;color:#cbd5e1}
+.girar button{background:rgba(255,255,255,.16);color:#fff}
+.cam-baixo{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.pilula{color:#fff;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border-radius:16px;padding:6px 12px;min-width:84px;text-align:center}
+.pilula small{display:block;font-size:12px;color:#cbd5e1}.pilula b{font:800 26px/1.1 Outfit,sans-serif}
+.rec-bt{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;padding:0;min-height:0;flex:none}
+.rec-bt i{display:block;width:54px;height:54px;margin:auto;border-radius:50%;background:#ef4444;transition:all .2s}
+.rec-bt.gravando i{width:30px;height:30px;border-radius:8px}
+.conta{position:absolute;inset:0;display:grid;place-items:center;font:800 140px Outfit,sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
+.rec{color:#fff;background:#ef4444;font:600 14px Outfit,sans-serif;padding:4px 10px;border-radius:99px}
+@media(orientation:landscape) and (max-height:560px){
+  .cam-baixo{top:0;left:auto;width:136px;flex-direction:column;justify-content:center;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7));padding:12px calc(12px + env(safe-area-inset-right)) 12px 12px}
+  .cam-topo{right:136px}
+  .pilula{min-width:104px}
+}
+/* processando */
 .palco{position:relative;background:#000;border-radius:20px;overflow:hidden;margin:10px auto}
 .palco video,.palco canvas{display:block;width:100%;height:100%}
 .palco canvas.sobre{position:absolute;inset:0;pointer-events:none}
-#c-palco video{object-fit:cover}
 .badge{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.65);color:#fff;font:600 14px Outfit,sans-serif;padding:4px 10px;border-radius:10px;pointer-events:none}
-.rec{position:absolute;right:10px;top:10px;background:var(--erro);color:#fff;font:600 14px Outfit,sans-serif;padding:4px 10px;border-radius:10px}
-.conta{position:absolute;inset:0;display:grid;place-items:center;font:800 120px Outfit,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none}
-.espelho video,.espelho canvas{transform:scaleX(-1)}
-.vivo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vivo div{background:var(--card);border-radius:16px;padding:8px 14px}
-.vivo small{display:block;color:var(--mut);font-size:13px}.vivo b{font:800 36px/1.1 Outfit,sans-serif}
-.acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .barra{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--grad);width:0;transition:width .2s}
 /* resultado */
-.placar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:24px;padding:16px;margin-top:6px}
-.anel{width:104px;height:104px;position:relative}.anel svg{width:100%;height:100%;transform:rotate(-90deg)}
-.anel b{position:absolute;inset:0;display:grid;place-items:center;font:800 32px Outfit,sans-serif}
-.anel b small{font-size:14px;color:var(--mut);font-weight:500;display:block;text-align:center;margin-top:-8px}
-.veredito{font-size:22px;font-weight:800}.placar p{margin:4px 0 0;color:var(--mut);font-size:15px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2)}
-.fix{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;border-left:6px solid var(--erro)}
-.fix.atencao{border-left-color:var(--aten)}.fix.leve{border-left-color:var(--leve)}
-.fix .t{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.fix h3{font-size:18px}
-.sev{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--erroS);color:var(--erro);white-space:nowrap}
-.fix.atencao .sev{background:var(--atenS);color:#b45309}.fix.leve .sev{background:var(--leveS);color:var(--azul)}
-.faca{display:flex;gap:10px;align-items:flex-start;background:var(--okS);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:500}
-.faca svg{color:var(--ok);margin-top:1px}
-.fix details{margin-top:6px}.fix summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center}
-.fix dl{margin:4px 0 0;display:grid;gap:4px;font-size:15px}.fix dt{font-weight:600;color:var(--mut);font-size:13px;margin-top:6px}.fix dd{margin:0}
-.fix .ver{font-size:14px;color:var(--azul);min-height:40px;padding:4px 0}
-.tudo-ok{background:var(--okS);border-radius:18px;padding:16px;font-weight:600}
-.grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.ck{background:var(--card);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:center}
-.ck .i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--okS);color:var(--ok)}
-.ck .i svg{width:16px;height:16px;stroke-width:3}
-.ck.erro .i{background:var(--erroS);color:var(--erro)}.ck.atencao .i{background:var(--atenS);color:#b45309}.ck.leve .i{background:var(--leveS);color:var(--azul)}
-.ck b{display:block;font-size:14px;font-weight:600;line-height:1.2}.ck span{font-size:13px;color:var(--mut)}
-.cardc{background:var(--card);border-radius:22px;padding:14px}
+.placar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;border-radius:26px;padding:18px;margin-top:4px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#1d3fae 0%,#0b1630 60%,#062a22 100%)}
+.anel{width:108px;height:108px;position:relative}.anel svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anel b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 34px/1 Outfit,sans-serif}
+.anel b small{font-size:13px;color:#a9b8d8;font-weight:500;margin-top:2px}
+.veredito{font-size:24px;font-weight:800}.placar p{margin:4px 0 0;color:#b9c6e4;font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.12)}
+.abas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:18px;padding:5px;margin-top:14px;position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:4;box-shadow:var(--sombra)}
+.abas button{min-height:46px;font-size:14px;padding:4px;background:none;border-radius:13px;flex-direction:column;gap:0;color:var(--mut)}
+.abas button svg{width:20px;height:20px}
+.abas button[aria-selected=true]{background:var(--azulS);color:var(--azul)}
+.painel{display:none;margin-top:14px}.painel.on{display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:14px;padding:4px;gap:4px}
+.seg.tres{grid-template-columns:1fr 1fr 1fr}
+.seg button{min-height:42px;font-size:15px;background:none;border-radius:11px;padding:4px 6px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg .n{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;font-size:12px;color:#fff;background:var(--erro);margin-left:4px}
+.seg .n.v{background:var(--ok)}
+.primeiro{border-radius:20px;padding:16px;background:var(--erroS);margin-top:12px}
+.primeiro small{font-weight:700;color:var(--erro);letter-spacing:.2px}
+.primeiro h3{font-size:20px;margin-top:4px}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--card);border-radius:18px;padding:14px;margin-top:10px;box-shadow:var(--sombra);align-items:start}
+.item .i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--erroS);color:var(--erro)}
+.item.atencao .i{background:var(--atenS);color:#d97706}.item.leve .i{background:var(--azulS);color:var(--azul)}.item.ok .i{background:var(--okS);color:var(--ok)}
+.item h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.item .val{font-size:13px;color:var(--mut);font-weight:500;white-space:nowrap}
+.faca{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-weight:500;font-size:15px}
+.faca svg{color:var(--ok);margin-top:1px;width:20px;height:20px}
+.item details{margin-top:6px}.item summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center;list-style:none}
+.item summary::after{content:"›";margin-left:6px;transition:transform .2s}.item details[open] summary::after{transform:rotate(90deg)}
+.item dl{margin:2px 0 0;display:grid;gap:2px;font-size:15px}.item dt{font-weight:600;color:var(--mut);font-size:13px;margin-top:6px}.item dd{margin:0}
+.item .ver{font-size:14px;color:var(--azul);min-height:40px;padding:4px 0;font-weight:600}
+.vazio{background:var(--okS);border-radius:18px;padding:18px;font-weight:600;margin-top:12px;text-align:center}
+.cardc{background:var(--card);border-radius:24px;padding:14px;box-shadow:var(--sombra)}
 .corpo{width:100%;max-width:420px;display:block;margin:0 auto}.corpo text{fill:var(--mut);font:500 9px Outfit,sans-serif}
 .corpo .pele{fill:var(--pele)}.corpo .linhas{stroke:var(--card);stroke-width:1;fill:none}
-.legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mut);margin:6px 0 10px}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mut);margin:6px 0 4px}
 .legenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
-.mrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px;margin-top:8px}
+.frase{font-size:17px;font-weight:600;margin:12px 0 4px;text-align:center}
+.mrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px;margin-top:10px}
 .mrow .barra{height:12px}.mrow b{text-align:end}
-.mrow .barra i.alvo{background:var(--verde)}.mrow .barra i.demais{background:var(--erro)}.mrow .barra i.normal{background:var(--aten)}.mrow .barra i.pouco{background:var(--verde);opacity:.6}
+.mrow .barra i.alvo{background:var(--verde)}.mrow .barra i.demais{background:var(--erro)}.mrow .barra i.normal{background:var(--aten)}.mrow .barra i.pouco{background:var(--verde);opacity:.55}
 .mrow small{display:block;font-size:12px;color:var(--mut)}
-#anim{width:100%;height:200px;display:block;background:var(--card2);border-radius:16px;--pele:light-dark(#94a3b8,#475569)}
-.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px;margin-top:10px}
-.seg button{flex:1;min-height:40px;font-size:15px;background:none;border-radius:9px}
-.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.reps{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-.rep{flex:none;min-height:40px;min-width:54px;padding:4px 10px;border-radius:10px;font-size:14px;background:var(--card);border:2px solid var(--line)}
+#anim{width:100%;height:220px;display:block;background:var(--card2);border-radius:18px}
+.controles{display:flex;align-items:center;gap:10px;margin-top:10px}
+.controles button{min-height:44px;min-width:44px;padding:6px 12px;border-radius:12px}
+.controles input[type=range]{flex:1;accent-color:var(--azul);height:44px}
+.dica-anim{font-size:14px;color:var(--mut);margin:10px 0 0}
+.reps{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.rep{flex:none;min-height:40px;min-width:56px;padding:4px 10px;border-radius:12px;font-size:14px;background:var(--card);border:2px solid var(--line)}
 .rep.mal{border-color:var(--erro)}.rep.meio{border-color:var(--aten)}
-.nota-txt{font-size:14px;color:var(--mut);margin:8px 0 0}
-.ia{background:var(--card);border-radius:20px;padding:14px;border:2px solid var(--azul)}
+.nota-txt{font-size:14px;color:var(--mut);margin:10px 0 0}
+.ia{background:var(--card);border-radius:20px;padding:14px;border:2px solid var(--azul);margin-top:14px}
 .aviso{font-size:13px;color:var(--mut);margin-top:24px}
 .spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--azul);border-radius:50%;animation:g 1s linear infinite;flex:none}
 @keyframes g{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}.barra i{transition:none}}
+@media(prefers-reduced-motion:reduce){.spin,.girar svg{animation:none}.barra i,.slot{transition:none}}
+@media(max-width:360px){.slots{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.hero .corpo-h{display:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1463ff"/><stop offset="1" stop-color="#12b76a"/></linearGradient></defs>
-  <symbol id="logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#gl)"/><g fill="#fff"><rect x="7" y="17" width="5" height="14" rx="2"/><rect x="36" y="17" width="5" height="14" rx="2"/><rect x="12" y="20" width="4" height="8" rx="1.5"/><rect x="32" y="20" width="4" height="8" rx="1.5"/></g><path d="M16 24h4l2.5-6 3.5 12 2.5-6H32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <defs>
+    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1463ff"/><stop offset=".55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#10c27a"/></linearGradient>
+    <linearGradient id="gl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <symbol id="logo" viewBox="0 0 48 48">
+    <rect width="48" height="48" rx="14" fill="url(#gl)"/><rect width="48" height="48" rx="14" fill="url(#gl2)"/>
+    <path d="M14 34V14L34 34V14" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="34" cy="14" r="4.2" fill="#fff"/><circle cx="34" cy="14" r="2" fill="#10c27a"/><circle cx="14" cy="34" r="4.2" fill="#fff"/><circle cx="14" cy="34" r="2" fill="#1463ff"/>
+  </symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
   <symbol id="i-gal" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
   <symbol id="i-ex" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></symbol>
   <symbol id="i-seta" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
-  <symbol id="i-dica" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-dica" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-troca" viewBox="0 0 24 24"><path d="M7 16H3m0 0l4 4m-4-4l4-4M17 8h4m0 0l-4-4m4 4l-4 4M3 16h11M21 8H10"/></symbol>
+  <symbol id="i-diag" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-musc" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M12 7v7M8 9l4 1 4-1M10 21l2-7 2 7"/></symbol>
+  <symbol id="i-mov" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></symbol>
+  <symbol id="i-vid" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M7 4v5M12 4v5M17 4v5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-girar" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-volta" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
 </svg>
 
 <header><div class="wrap">
   <button class="marca" id="home" aria-label="Neurofit, início"><svg><use href="#logo"/></svg><span class="nome"><span class="n">NEURO</span><span class="f">FIT</span></span></button>
-  <span id="st-mini" class="status" style="margin:0"><span class="dot"></span></span>
+  <span id="st-mini" class="status" style="margin:0" title="IA de visão"><span class="dot"></span></span>
 </div></header>
 
 <main>
 <!-- Início -->
 <div class="tela on" id="t-inicio"><div class="wrap">
   <div class="hero">
-    <h1>Treine com a postura certa</h1>
-    <p>Grave seu exercício. A IA lê seu corpo e mostra o que corrigir.</p>
-    <svg class="fundo" viewBox="0 0 48 48"><use href="#logo"/></svg>
+    <div>
+      <h1>Sua postura, <em>corrigida por IA</em></h1>
+      <p>Grave o exercício e veja na hora o que errou, o que acertou e quais músculos está usando.</p>
+      <div class="passos"><span>1 · Escolha</span><span>2 · Grave</span><span>3 · Corrija</span></div>
+    </div>
+    <div class="corpo-h" id="hero-corpo"></div>
   </div>
   <div class="sec"><h2>Escolha o exercício</h2><div class="exs" id="exs"></div></div>
   <p class="status" id="st-modelo"><span class="dot"></span><span>Carregando a IA de visão…</span></p>
@@ -168,23 +232,25 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;min-h
 
 <!-- Gravar: dois vídeos -->
 <div class="tela" id="t-gravar"><div class="wrap">
-  <div class="topo"><button class="link" data-home>‹ Voltar</button></div>
-  <h2 id="g-tit">Flexão</h2>
-  <p class="nota-txt" style="margin-top:4px">Grave de lado e de frente para a IA ver o corpo inteiro. Um vídeo já funciona; os dois deixam a análise completa.</p>
+  <div class="topo"><button class="link" data-home><svg class="ic"><use href="#i-volta"/></svg>Voltar</button></div>
+  <h2 id="g-tit" style="font-size:26px">Flexão</h2>
+  <p class="sub">Grave os dois ângulos para a IA ver o corpo inteiro.</p>
   <div class="slots" id="slots"></div>
+  <div class="trocar" id="trocar" hidden><button id="b-trocar"><svg class="ic"><use href="#i-troca"/></svg>Trocar os vídeos de lugar</button></div>
   <div class="erro-cam" id="cam-erro" hidden><p id="cam-erro-txt" style="margin:0 0 10px"></p><label class="btn"><svg class="ic"><use href="#i-cam"/></svg>Gravar com o app de câmera<input type="file" id="f-cam" accept="video/*" capture="environment"></label></div>
   <div class="barra-fixa"><div class="wrap"><button class="pri" id="b-analisar" disabled>Analisar</button><small id="b-analisar-txt">Adicione pelo menos um vídeo</small></div></div>
 </div></div>
 
-<!-- Câmera ao vivo -->
-<div class="tela" id="t-cam"><div class="wrap">
-  <div class="topo"><button class="link" id="c-voltar">‹ Voltar</button><span style="flex:1"></span><b id="c-tit"></b><span style="flex:1"></span><button class="link" id="c-trocar">Virar câmera</button></div>
-  <div class="palco" id="c-palco"><video id="c-vid" playsinline muted autoplay></video><canvas class="sobre" id="c-cv"></canvas>
-    <span class="badge" id="c-badge">Abrindo a câmera…</span><div class="conta" id="c-conta" hidden></div><span class="rec" id="c-rec" hidden>REC <b id="c-tempo">0:00</b></span></div>
-  <div class="vivo"><div><small>Repetições</small><b id="c-reps">0</b></div><div><small id="c-nome">Ângulo</small><b id="c-ang">–</b></div></div>
-  <p class="status" id="c-st"><span class="dot"></span><span id="c-st-txt">Posicione o celular como na instrução.</span></p>
-  <div class="acoes"><button class="pri" id="c-gravar">Gravar</button><button id="c-parar" disabled>Parar</button></div>
-</div></div>
+<!-- Câmera em tela cheia -->
+<div class="tela" id="t-cam">
+  <video id="c-vid" playsinline muted autoplay></video><canvas id="c-cv"></canvas>
+  <div class="guia" id="c-guia"></div>
+  <div class="cam-topo"><button id="c-voltar" aria-label="Voltar"><svg class="ic"><use href="#i-x"/></svg></button><b id="c-tit"></b><span class="rec" id="c-rec" hidden>REC <span id="c-tempo">0:00</span></span><button id="c-zoom" hidden>0,5x</button><button id="c-trocar" aria-label="Virar câmera"><svg class="ic"><use href="#i-troca"/></svg></button></div>
+  <div class="cam-aviso" id="c-aviso">Abrindo a câmera…</div>
+  <div class="conta" id="c-conta" hidden></div>
+  <div class="girar" id="c-girar" hidden><div><svg viewBox="0 0 24 24"><use href="#i-girar"/></svg><b>Vire o celular deitado</b><p id="c-girar-txt">Na horizontal o seu corpo inteiro cabe na imagem.</p><button id="c-girar-ok">Gravar em pé mesmo</button></div></div>
+  <div class="cam-baixo"><div class="pilula"><small>Repetições</small><b id="c-reps">0</b></div><button class="rec-bt" id="c-gravar" aria-label="Gravar"><i></i></button><div class="pilula"><small id="c-nome">Ângulo</small><b id="c-ang">–</b></div></div>
+</div>
 
 <!-- Processando -->
 <div class="tela" id="t-proc"><div class="wrap">
@@ -197,29 +263,41 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;min-h
 
 <!-- Resultado -->
 <div class="tela" id="t-res"><div class="wrap">
-  <div class="topo"><button class="link" id="r-refazer">‹ Gravar de novo</button><span style="flex:1"></span><button class="link" data-home>Início</button></div>
+  <div class="topo"><button class="link" id="r-refazer"><svg class="ic"><use href="#i-volta"/></svg>Gravar de novo</button><span style="flex:1"></span><button class="link" data-home>Início</button></div>
   <div class="placar">
-    <div class="anel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="r-arco" cx="50" cy="50" r="42" fill="none" stroke="url(#gl)" stroke-width="10" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/></svg><b id="r-nota">–</b></div>
+    <div class="anel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle id="r-arco" cx="50" cy="50" r="42" fill="none" stroke="url(#gl)" stroke-width="10" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/></svg><b id="r-nota">–</b></div>
     <div><div class="veredito" id="r-veredito"></div><p id="r-sub"></p><div class="chips" id="r-chips"></div></div>
   </div>
+  <div class="abas" role="tablist">
+    <button role="tab" aria-selected="true" data-aba="diag"><svg class="ic"><use href="#i-diag"/></svg>Diagnóstico</button>
+    <button role="tab" aria-selected="false" data-aba="musc"><svg class="ic"><use href="#i-musc"/></svg>Músculos</button>
+    <button role="tab" aria-selected="false" data-aba="mov"><svg class="ic"><use href="#i-mov"/></svg>Movimento</button>
+    <button role="tab" aria-selected="false" data-aba="vid"><svg class="ic"><use href="#i-vid"/></svg>Vídeo</button>
+  </div>
 
-  <section class="sec"><h2 id="r-fix-tit">O que corrigir</h2><div id="r-fix"></div></section>
-  <section class="sec"><h2>Checagem completa</h2><div class="grade" id="r-grade"></div><div id="r-notas"></div></section>
-  <section class="sec"><h2>Seus músculos</h2><div class="cardc">
+  <div class="painel on" id="p-diag">
+    <div class="seg" id="d-seg"><button aria-pressed="true" data-d="err">O que errei<span class="n" id="n-err">0</span></button><button aria-pressed="false" data-d="ok">O que acertei<span class="n v" id="n-ok">0</span></button></div>
+    <div id="d-err"></div><div id="d-ok" hidden></div>
+    <div id="r-notas"></div>
+    <div class="ia" id="ia" hidden></div>
+  </div>
+  <div class="painel" id="p-musc"><div class="cardc">
+    <p class="frase" id="m-frase"></p>
     <div id="r-corpo"></div>
-    <div class="legenda"><span><i style="background:var(--verde)"></i>Músculo alvo</span><span><i style="background:var(--erro)"></i>Trabalhando demais</span><span><i style="background:var(--aten)"></i>Ajudando</span></div>
-    <div id="r-musc"></div></div></section>
-  <section class="sec"><h2>Como fazer certo</h2><div class="cardc">
-    <canvas id="anim" aria-label="Animação da execução correta"></canvas>
-    <div class="seg" id="anim-modo"><button aria-pressed="true" data-m="certo">Execução correta</button><button aria-pressed="false" data-m="comparar" id="anim-comp">Comparar com a minha</button></div>
-    <p class="nota-txt" id="anim-txt">O boneco mostra o movimento certo; em verde, os músculos que devem trabalhar.</p>
-  </div></section>
-  <section class="sec"><h2>Seu vídeo</h2>
+    <div class="legenda"><span><i style="background:var(--verde)"></i>Deveria trabalhar</span><span><i style="background:var(--erro)"></i>Trabalhando demais</span><span><i style="background:var(--aten)"></i>Ajudando</span></div>
+    <div id="r-musc"></div></div></div>
+  <div class="painel" id="p-mov"><div class="cardc">
+    <div class="seg tres" id="anim-modo"><button aria-pressed="true" data-m="certo">Correto</button><button aria-pressed="false" data-m="sobrepor">Sobrepor</button><button aria-pressed="false" data-m="lado">Lado a lado</button></div>
+    <canvas id="anim" style="margin-top:10px" aria-label="Animação do movimento correto comparado com o seu"></canvas>
+    <div class="controles"><button id="a-play" aria-label="Pausar"><svg class="ic"><use href="#i-pause"/></svg></button><input type="range" id="a-pos" min="0" max="1000" value="0" aria-label="Posição da animação"><button id="a-vel">1x</button></div>
+    <p class="dica-anim" id="anim-txt"></p>
+  </div></div>
+  <div class="painel" id="p-vid">
     <div class="seg" id="r-vistas"></div>
     <div class="palco" id="r-palco"><video id="r-vid" playsinline controls muted preload="auto"></video><canvas class="sobre" id="r-cv"></canvas><span class="badge" id="r-badge" hidden></span></div>
     <div class="reps" id="r-reps"></div>
-  </section>
-  <section class="sec" id="ia-sec" hidden><h2>Diagnóstico da IA</h2><div class="ia" id="ia"></div></section>
+    <p class="nota-txt">Partes em vermelho no esqueleto: onde está o erro naquela repetição.</p>
+  </div>
   <p class="aviso">O Neurofit estima a postura pelo vídeo e pode errar alguns graus com roupa larga, pouca luz ou partes do corpo escondidas. Não substitui um profissional: se sentir dor, procure um fisioterapeuta.</p>
 </div></div>
 </main>
