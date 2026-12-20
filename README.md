@@ -1,12 +1,21 @@
 # Neurofit
 
-App web (para celular) que analisa a postura em exercícios: flexão, agachamento e abdominal.
+App web (para celular) que analisa a postura em exercícios: flexão, agachamento, abdominal e rosca direta.
 
 - Câmera ao vivo com o esqueleto desenhado em tempo real (MediaPipe Pose, roda no próprio celular).
-- Conta repetições, mede ângulos e aponta erros, riscos de lesão, músculos mais usados e correções.
-- Também aceita vídeos da galeria.
+- Depois de gravar, o vídeo é relido com o modelo mais preciso (pose "heavy").
+- Os pontos do corpo são limpos antes da análise: troca de lado esquerdo/direito, pontos que pulam e falhas curtas são corrigidos.
+- Conta repetições, mede ângulos e mostra primeiro o que arrumar, com a foto do momento do erro.
+- Boneco de músculos, comparação animada (correto x você) e histórico de evolução.
+- Perfil com peso e altura (fica só no celular) para IMC e calorias.
 
-Arquivos principais: `index.html` (telas), `app.js` (câmera, vídeo e telas), `analise.js` (regras de biomecânica de cada exercício).
-O modelo de pose fica em `vendor/pose-modelo.txt` (base64).
+Arquivos principais:
+- `index.html`: telas e estilos
+- `app.js`: câmera, leitura dos vídeos, telas, perfil e histórico
+- `pontos.js`: limpeza dos pontos do corpo e detecção de vista (de lado / de frente)
+- `analise.js`: regras de biomecânica de cada exercício
+- `corpo.js`: boneco de músculos e animação
+
+Modelos de pose: `vendor/pose-modelo.txt` (full, em base64) e `vendor/pose-heavy.bin` (heavy).
 
 Para usar a câmera o site precisa estar em HTTPS (ex.: GitHub Pages).

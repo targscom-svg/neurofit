@@ -56,104 +56,143 @@ export function corpoSVG(musculos) {
 }
 
 // ------------------------------------------------------------ Animação
-// Modelo 2D de lado, em metros: y para cima. Cada exercício gera as
-// articulações num instante (fase 0 = topo, 1 = fundo).
+// Modelo 2D de lado, em metros: y para cima, pessoa olhando para +x.
+// Cada exercício gera as articulações num instante (fase 0 = descanso, 1 = pico).
 const L = { canela: .42, coxa: .42, tronco: .52, braco: .3, antebraco: .28, cab: .11 };
 const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 const soma = (a, b) => [a[0] + b[0], a[1] + b[1]], esc = (a, k) => [a[0] * k, a[1] * k], dif = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const comp = a => Math.hypot(a[0], a[1]);
+const unit = a => esc(a, 1 / (comp(a) || 1));
+const angEm = (a, b, c) => { const u = dif(a, b), v = dif(c, b); return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / ((comp(u) * comp(v)) || 1)))) * 180 / Math.PI; };
 function ik(S, W, l1, l2, atras) { // cotovelo/joelho entre S e W, dobrando para o lado "atras" (vetor)
-  const d = Math.min(comp(dif(W, S)), l1 + l2 - 1e-6), u = esc(dif(W, S), 1 / comp(dif(W, S)));
+  const d = Math.min(comp(dif(W, S)), l1 + l2 - 1e-6), u = unit(dif(W, S));
   const c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), s = Math.sqrt(Math.max(0, 1 - c * c));
   let n = [-u[1], u[0]]; if (n[0] * atras[0] + n[1] * atras[1] < 0) n = esc(n, -1);
   return soma(S, soma(esc(u, l1 * c), esc(n, l1 * s)));
 }
+const cotoveloParaDist = e => Math.sqrt(L.braco ** 2 + L.antebraco ** 2 - 2 * L.braco * L.antebraco * Math.cos(e * Math.PI / 180));
+// Flexão: corpo apoiado nos pés; a mão fica no chão à distância que o cotovelo permite.
+function montaFlexao(A, dirs, cot, maoSinal = 1) {
+  let K = soma(A, esc(dirs.canela, L.canela)), H = soma(K, esc(dirs.coxa, L.coxa)), S = soma(H, esc(dirs.tronco, L.tronco));
+  let C = soma(S, esc(dirs.cab, L.cab + .06));
+  const d = cotoveloParaDist(cot), alvo = Math.min(S[1], d * .97);
+  if (S[1] > d * .97 || S[1] < .1) { // ajusta a inclinação do corpo para a mão alcançar o chão
+    const r = dif(S, A), R = comp(r), fi = Math.atan2(r[1], r[0]);
+    const nf = Math.asin(Math.max(-1, Math.min(1, (Math.max(.1, alvo) - A[1]) / R))), g = nf - fi;
+    [K, H, S, C] = [K, H, S, C].map(P => soma(A, rot(dif(P, A), g)));
+  }
+  const W = [S[0] + maoSinal * Math.sqrt(Math.max(0, d * d - S[1] * S[1])), 0];
+  const E = ik(S, W, L.braco, L.antebraco, [-1, .3]);
+  return { A, K, H, S, E, W, C, pe: soma(A, [-.06, -.05]) };
+}
+function montaEmPe(A, dirs, cot) { // agachamento e rosca: dos pés para cima
+  const K = soma(A, esc(dirs.canela, L.canela)), H = soma(K, esc(dirs.coxa, L.coxa)), S = soma(H, esc(dirs.tronco, L.tronco));
+  const E = soma(S, esc(dirs.braco, L.braco));
+  const W = cot != null ? soma(E, esc(rot(dirs.braco, (180 - cot) * Math.PI / 180), L.antebraco)) : soma(E, esc(dirs.ante, L.antebraco));
+  return { A, K, H, S, E, W, C: soma(S, esc(dirs.cab, L.cab + .06)), pe: soma(A, [.2, -.08]) };
+}
+function montaDeitado(H, dirs) { // abdominal: do quadril para os dois lados
+  const S = soma(H, esc(dirs.tronco, L.tronco)), K = soma(H, esc(dirs.coxa, L.coxa)), A = soma(K, esc(dirs.canela, L.canela));
+  const E = soma(S, esc(dirs.braco, L.braco)), W = soma(E, esc(dirs.ante, L.antebraco));
+  return { A, K, H, S, E, W, C: soma(S, esc(dirs.cab, .16)), pe: soma(A, [.16, -.06]) };
+}
+const pol = (graus, k = 1) => [Math.cos(graus * Math.PI / 180) * k, Math.sin(graus * Math.PI / 180) * k];
 
 const POSE = {
-  flexao(ph) { // ângulo do cotovelo 172° -> 80°, corpo reto, mãos sob os ombros
-    const A = [0, .05], comp_ = L.canela + L.coxa + L.tronco, xh = 1.32;
-    const e = (172 - 92 * ph) * Math.PI / 180, d = Math.sqrt(L.braco ** 2 + L.antebraco ** 2 - 2 * L.braco * L.antebraco * Math.cos(e));
-    let lo = 0, hi = .6;
-    for (let i = 0; i < 40; i++) { const th = (lo + hi) / 2, S = [comp_ * Math.cos(th), .05 + comp_ * Math.sin(th)]; if (comp(dif(S, [xh, 0])) > d) hi = th; else lo = th; }
-    const th = lo, dir = [Math.cos(th), Math.sin(th)];
-    const K = soma(A, esc(dir, L.canela)), H = soma(K, esc(dir, L.coxa)), S = soma(H, esc(dir, L.tronco)), W = [xh, 0];
-    const E = ik(S, W, L.braco, L.antebraco, [-1, .2]);
-    const C = soma(S, esc(dir, L.cab + .06));
-    return { A, K, H, S, E, W, C, pe: [-.06, 0] };
+  flexao(ph) { // cotovelo 170° -> 85°, corpo reto, mãos sob os ombros
+    const cot = 170 - 85 * ph, d = cotoveloParaDist(cot), A = [0, .05], R = L.canela + L.coxa + L.tronco;
+    const th = Math.asin((d * .97 - A[1]) / R), u = [Math.cos(th), Math.sin(th)];
+    return montaFlexao(A, { canela: u, coxa: u, tronco: u, cab: u }, cot);
   },
   agachamento(ph) { // joelho 178° -> 85°, tronco acompanha a canela
-    const A = [0, .08], k = (178 - 93 * ph) * Math.PI / 180, s = (180 - k * 180 / Math.PI) * .42 * Math.PI / 180;
+    const A = [0, .08], k = (178 - 93 * ph) * Math.PI / 180, s = (Math.PI - k) * .42;
     const K = soma(A, [L.canela * Math.sin(s), L.canela * Math.cos(s)]);
     const u = esc(dif(A, K), 1 / L.canela);
     let v = rot(u, k); if (v[0] > 0) v = rot(u, -k);
     const H = soma(K, esc(v, L.coxa));
     const lean = s * 1.05 + .05, S = soma(H, [L.tronco * Math.sin(lean), L.tronco * Math.cos(lean)]);
-    const braco = [Math.cos(-.05 * ph), Math.sin(-.05 * ph)];
-    const E = soma(S, esc([.95, -.3 + .3 * ph], L.braco)), W = soma(E, esc(braco, L.antebraco));
-    const C = soma(S, [Math.sin(lean) * .14, Math.cos(lean) * .14]);
-    return { A, K, H, S, E, W, C, pe: [.2, 0] };
+    const E = soma(S, esc(unit([.95, -.3 + .3 * ph]), L.braco)), W = soma(E, esc(pol(-3 * ph), L.antebraco));
+    return { A, K, H, S, E, W, C: soma(S, [Math.sin(lean) * (L.cab + .06), Math.cos(lean) * (L.cab + .06)]), pe: [.2, 0] };
   },
-  abdominal(ph) { // tronco 0° -> 32°, joelhos a 90°, pés no chão
-    const H = [0, .1], a = (32 * ph) * Math.PI / 180;
-    const S = soma(H, [-L.tronco * Math.cos(a), .02 + L.tronco * Math.sin(a)]);
-    const K = soma(H, [L.coxa * Math.cos(.9), L.coxa * Math.sin(.9)]), A = [K[0] + .3, .06];
-    const C = soma(S, [-Math.cos(a + .12 * ph) * .15, Math.sin(a + .12 * ph) * .15 + .03]);
-    const tr = dif(H, S), E = soma(S, soma(esc(tr, .35), [0, .1])), W = soma(S, soma(esc(tr, .12), [0, .12]));
-    return { A, K, H, S, E, W, C, pe: [A[0] + .16, 0] };
+  abdominal(ph) { // tronco 0° -> 32°, joelhos a 90°, pés no chão, braços cruzados no peito
+    const a = 180 - 32 * ph;
+    return montaDeitado([0, .1], { tronco: pol(a), coxa: pol(52), canela: pol(-60), braco: pol(a - 160), ante: pol(a - 20), cab: pol(a - 14 * ph) });
+  },
+  rosca(ph) { // cotovelo 165° -> 45°, cotovelo parado ao lado do corpo
+    return montaEmPe([0, .08], { canela: pol(88), coxa: pol(92), tronco: pol(90), braco: pol(-86), cab: pol(88) }, 165 - 120 * ph);
   }
 };
 
-// O que brilha em cada exercício: [de, até, frações ao longo do segmento, largura]
+// Ângulo mostrado em cada exercício.
+const ANGULO = {
+  flexao: ['Cotovelo', P => angEm(P.S, P.E, P.W)],
+  agachamento: ['Joelho', P => angEm(P.H, P.K, P.A)],
+  abdominal: ['Tronco', P => Math.atan2(P.S[1] - P.H[1], Math.abs(P.S[0] - P.H[0])) * 180 / Math.PI],
+  rosca: ['Cotovelo', P => angEm(P.S, P.E, P.W)]
+};
+
+// O que brilha em cada exercício: [músculo, de, até, frações ao longo do segmento, largura, lado]
 const BRILHO = {
   flexao: [['peito', 'S', 'H', .05, .3, .08, 'frente'], ['triceps', 'S', 'E', .1, .9, .06, 'cima'], ['ombro', 'S', 'S', 0, 0, .07], ['abdomen', 'S', 'H', .45, .95, .06, 'frente']],
   agachamento: [['quadriceps', 'H', 'K', .1, .9, .09, 'frente'], ['gluteos', 'H', 'H', 0, 0, .1, 'tras'], ['lombar', 'H', 'S', .05, .45, .05, 'tras']],
-  abdominal: [['abdomen', 'H', 'S', .1, .8, .07, 'frente'], ['flexores', 'H', 'K', 0, .3, .06, 'frente'], ['pescoco', 'S', 'C', .2, .7, .04]]
+  abdominal: [['abdomen', 'H', 'S', .1, .8, .07, 'frente'], ['flexores', 'H', 'K', 0, .3, .06, 'frente'], ['pescoco', 'S', 'C', .2, .7, .04]],
+  rosca: [['biceps', 'S', 'E', .15, .85, .055, 'frente'], ['antebraco', 'E', 'W', .1, .7, .04, 'frente'], ['ombro', 'S', 'S', 0, 0, .065]]
 };
-
 
 // Onde marcar cada erro no boneco do usuário.
 const MARCA = {
   flexao: { quadril: 'H', mao: 'W', cabeca: 'C', prof: 'E', topo: 'E', abre: 'E' },
   agachamento: { prof: 'H', tronco: 'S', calc: 'A', topo: 'K', valgo: 'K', desloca: 'H' },
-  abdominal: { pescoco: 'C', pernas: 'K', pes: 'A', amp: 'S', tranco: 'S', giro: 'S' }
+  abdominal: { pescoco: 'C', pernas: 'K', pes: 'A', amp: 'S', tranco: 'S', giro: 'S' },
+  rosca: { cotovelo: 'E', balanco: 'S', pernas: 'K', amp: 'W', topo: 'W', abre: 'E', tranco: 'W', assim: 'W' }
 };
-const CAIXA = { agachamento: [-.5, 0, .8, 1.5], flexao: [-.15, 0, 1.75, .9], abdominal: [-.8, 0, .75, .8] };
-const lado = { frente: 1, tras: -1, cima: 1 };
+const CAIXA = { agachamento: [-.55, 0, .85, 1.55], flexao: [-.15, 0, 1.75, .85], abdominal: [-.8, 0, .75, .8], rosca: [-.5, 0, .7, 1.75] };
+const LADO_BRILHO = { frente: 1, tras: -1, cima: 1 };
 
-function fasePadrao(x) { // 0 = topo, 1 = fundo; ciclo com pausas
+function fasePadrao(x) { // 0 = descanso, 1 = pico; ciclo com pausas
   if (x < .1) return 0;
-  if (x < .55) return (1 - Math.cos(Math.PI * (x - .1) / .45)) / 2;
-  if (x < .62) return 1;
-  if (x < .9) return (1 + Math.cos(Math.PI * (x - .62) / .28)) / 2;
+  if (x < .5) return (1 - Math.cos(Math.PI * (x - .1) / .4)) / 2;
+  if (x < .6) return 1;
+  if (x < .92) return (1 + Math.cos(Math.PI * (x - .6) / .32)) / 2;
   return 0;
 }
 
 // Desenha um boneco de músculos de lado.
 function boneco(ctx, P, X, k, ex, o) {
-  const seg = (a, b, r1, r2, cor) => {
+  const seg = (a, b, r, cor) => {
     const A = X(a), B = X(b);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = o.contorno; ctx.lineWidth = (r1 + r2) * k + 3;
+    ctx.strokeStyle = o.contorno; ctx.lineWidth = r * 2 * k + 3;
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
-    ctx.strokeStyle = cor; ctx.lineWidth = (r1 + r2) * k;
+    ctx.strokeStyle = cor; ctx.lineWidth = r * 2 * k;
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
   };
+  ctx.save();
   ctx.globalAlpha = o.alpha ?? 1;
   const pl = o.pele, pl2 = o.pele2 || o.pele;
-  seg(P.A, P.pe, .03, .025, pl2);
-  seg(P.A, P.K, .04, .055, pl2); seg(P.K, P.H, .06, .08, pl);
-  seg(P.H, P.S, .09, .1, pl);
-  seg(P.S, P.E, .05, .04, pl); seg(P.E, P.W, .035, .03, pl2);
+  if (o.tracejado) ctx.setLineDash([6, 5]);
+  seg(P.A, P.pe, .028, pl2);
+  seg(P.A, P.K, .048, pl2); seg(P.K, P.H, .07, pl);
+  seg(P.H, P.S, .095, pl);
+  seg(P.S, P.E, .045, pl); seg(P.E, P.W, .033, pl2);
+  if (ex === 'rosca') { // halter na mão
+    const W = X(P.W), d = unit(dif(P.W, P.E)), n = [-d[1], d[0]];
+    const a = X(soma(P.W, esc(n, .09))), b = X(soma(P.W, esc(n, -.09)));
+    ctx.strokeStyle = o.contorno; ctx.lineWidth = .025 * k; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    for (const q of [a, b]) { ctx.fillStyle = o.contorno; ctx.beginPath(); ctx.arc(q[0], q[1], .04 * k, 0, 7); ctx.fill(); }
+    ctx.fillStyle = pl2; ctx.beginPath(); ctx.arc(W[0], W[1], .03 * k, 0, 7); ctx.fill();
+  }
   const C = X(P.C);
-  ctx.fillStyle = o.contorno; ctx.beginPath(); ctx.arc(C[0], C[1], L.cab * k * .8 + 1.5, 0, 7); ctx.fill();
-  ctx.fillStyle = pl; ctx.beginPath(); ctx.arc(C[0], C[1], L.cab * k * .8, 0, 7); ctx.fill();
+  ctx.fillStyle = o.contorno; ctx.beginPath(); ctx.arc(C[0], C[1], L.cab * k * .85 + 1.5, 0, 7); ctx.fill();
+  ctx.fillStyle = pl; ctx.beginPath(); ctx.arc(C[0], C[1], L.cab * k * .85, 0, 7); ctx.fill();
+  ctx.setLineDash([]);
   if (o.musculos) for (const [id, de, ate, f1, f2, larg, ld] of BRILHO[ex]) {
     const cor = o.demais.includes(id) ? '#ef4444' : o.alvo.includes(id) ? '#16c47f' : '#f5a623';
-    ctx.shadowColor = cor; ctx.shadowBlur = 12;
+    ctx.shadowColor = cor; ctx.shadowBlur = 14;
     const a = P[de], b = P[ate];
     if (de === ate) { const Q = X(a); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(Q[0], Q[1], larg * k, 0, 7); ctx.fill(); }
     else {
-      const v = dif(b, a), n = esc([-v[1], v[0]], (lado[ld] || 0) * .9 / (comp(v) || 1));
+      const v = dif(b, a), n = esc([-v[1], v[0]], (LADO_BRILHO[ld] || 0) * .9 / (comp(v) || 1));
       const p1 = soma(soma(a, esc(v, f1)), esc(n, larg)), p2 = soma(soma(a, esc(v, f2)), esc(n, larg));
       const A = X(p1), B = X(p2);
       ctx.strokeStyle = cor; ctx.lineCap = 'round'; ctx.lineWidth = larg * 1.4 * k;
@@ -161,28 +200,39 @@ function boneco(ctx, P, X, k, ex, o) {
     }
     ctx.shadowBlur = 0;
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
-function etiqueta(ctx, x, y, txt, cor, w, n = 0) {
+function etiqueta(ctx, x, y, txt, cor, w, n = 0, topo = 36) {
   ctx.font = '600 13px Outfit, sans-serif';
   const tw = ctx.measureText(txt).width + 16, h = 24;
-  let bx = Math.min(Math.max(6, x - tw / 2), w - tw - 6), by = Math.max(26 + n * 28, y - 44 - n * 30);
-  ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, by + h); ctx.stroke();
-  ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect?.(bx, by, tw, h, 8) ?? ctx.rect(bx, by, tw, h); ctx.fill();
+  // etiquetas empilhadas no alto do quadro, cada uma na sua linha, com um fio até a articulação
+  const bx = Math.min(Math.max(6, x - tw / 2), w - tw - 6), by = topo + n * 30;
+  ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(Math.min(Math.max(x, bx + 10), bx + tw - 10), by + h); ctx.lineTo(x, y - 14); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, tw, h, 8) : ctx.rect(bx, by, tw, h); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(txt, bx + 8, by + 16.5);
 }
+function pilula(ctx, x, y, txt, cor, fundo, dir = 1) {
+  ctx.font = '700 12px Outfit, sans-serif';
+  const tw = ctx.measureText(txt).width + 16, bx = dir > 0 ? x : x - tw;
+  ctx.fillStyle = fundo; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, y, tw, 22, 11) : ctx.rect(bx, y, tw, 22); ctx.fill();
+  ctx.fillStyle = cor; ctx.fillText(txt, bx + 8, y + 15);
+  return tw;
+}
+// interpola duas poses
+const mistura = (P, Q, u) => { const o = {}; for (const k of Object.keys(P)) o[k] = Array.isArray(P[k]) ? [P[k][0] + (Q[k][0] - P[k][0]) * u, P[k][1] + (Q[k][1] - P[k][1]) * u] : P[k]; o.ph = P.ph + (Q.ph - P.ph) * u; return o; };
 
 // Animação: modos 'certo', 'sobrepor' e 'lado' (correto em cima, você embaixo).
 export function criaAnimacao(canvas, ex, opcoes = {}) {
   const ctx = canvas.getContext('2d');
   const alvo = opcoes.alvo || [], demais = opcoes.demais || [], erros = opcoes.erros || [];
   let seq = null, modo = 'certo', vel = 1, tocando = true, u = 0, ult = performance.now(), raf = 0, aoMudar = null;
-  const durUsuario = () => seq ? Math.min(5, Math.max(1.6, seq.dur || 2.5)) : 3.2;
-  function poseCerta(prog) { return POSE[ex](seq && modo !== 'certo' ? seq[Math.round(prog * (seq.length - 1))].ph : fasePadrao(prog)); }
+  const dur = () => seq && modo !== 'certo' ? Math.min(5, Math.max(1.8, seq.dur || 2.5)) : 3.2;
+  const quadroUsuario = x => { const f = x * (seq.length - 1), i = Math.floor(f); return mistura(seq[i], seq[Math.min(seq.length - 1, i + 1)], f - i); };
   function desenha() {
     const agora = performance.now();
-    if (tocando) { u = (u + (agora - ult) / 1000 * vel / durUsuario()) % 1; aoMudar?.(u); }
+    if (tocando) { u = (u + (agora - ult) / 1000 * vel / dur()) % 1; aoMudar?.(u); }
     ult = agora;
     const w = canvas.clientWidth || 320, h = canvas.clientHeight || 220, dpr = devicePixelRatio || 1;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -190,44 +240,51 @@ export function criaAnimacao(canvas, ex, opcoes = {}) {
     ctx.clearRect(0, 0, w, h);
     // cores do tema (as variáveis usam light-dark(), então resolvemos pela propriedade color)
     const cor = (v, pad) => { canvas.style.color = `var(${v}, ${pad})`; return getComputedStyle(canvas).color || pad; };
-    const pele = cor('--pele', '#64748b'), contorno = cor('--contorno', '#1e293b'), chao = cor('--chao', '#94a3b8');
+    const pele = cor('--pele', '#64748b'), contorno = cor('--contorno', '#1e293b'), chao = cor('--chao', '#94a3b8'), mut = cor('--mut', '#64748b');
     const cx = CAIXA[ex];
     const vista = (y0, alt) => {
-      const k = Math.min(w / (cx[2] - cx[0]), (alt - 34) / (cx[3] - cx[1])) * .88;
+      const k = Math.min(w / (cx[2] - cx[0]), (alt - 44) / (cx[3] - cx[1])) * .9;
       const ox = (w - (cx[2] + cx[0]) * k) / 2, oy = y0 + alt - 14;
       ctx.strokeStyle = chao; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(12, oy + 2); ctx.lineTo(w - 12, oy + 2); ctx.stroke();
       return { k, X: p => [ox + p[0] * k, oy - p[1] * k] };
     };
-    const certo = poseCerta(u);
-    const q = seq ? seq[Math.round(u * (seq.length - 1))] : null;
-    const titulo = (txt, y, cor) => { ctx.font = '700 13px Outfit, sans-serif'; ctx.fillStyle = cor; ctx.fillText(txt, 12, y); };
-    const marcas = (P, V) => {
+    const q = seq && modo !== 'certo' ? quadroUsuario(u) : null;
+    const certo = POSE[ex](q ? q.ph : fasePadrao(u));
+    const [nomeAng, fAng] = ANGULO[ex];
+    const marcas = (P, V, topo = 36) => {
       let n = 0;
       for (const e of erros) {
         const j = MARCA[ex]?.[e.chave]; if (!j || !P[j]) continue;
         const [x, y] = V.X(P[j]);
-        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke();
-        etiqueta(ctx, x, y, e.titulo, '#ef4444', w, n++);
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke();
+        etiqueta(ctx, x, y, e.titulo, '#ef4444', w, n++, topo);
       }
     };
+    const leitura = (y, P, rot, corT, corF) => pilula(ctx, w - 10, y, `${rot} ${nomeAng.toLowerCase()} ${Math.round(fAng(P))}°`, corT, corF, -1);
     if (modo === 'lado' && q) {
       const V1 = vista(0, h / 2), V2 = vista(h / 2, h / 2);
-      titulo('CORRETO', 18, '#16a36b');
+      pilula(ctx, 10, 8, 'CORRETO', '#fff', '#16a36b');
+      leitura(8, certo, '', '#16a36b', 'rgba(22,163,107,.14)');
       boneco(ctx, certo, V1.X, V1.k, ex, { pele, contorno, alvo, demais: [], musculos: true });
-      ctx.strokeStyle = chao; ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.globalAlpha = 1;
-      titulo('VOCÊ', h / 2 + 18, '#ef4444');
+      ctx.strokeStyle = chao; ctx.globalAlpha = .5; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      pilula(ctx, 10, h / 2 + 8, 'VOCÊ', '#fff', '#ef4444');
+      leitura(h / 2 + 8, q, '', '#ef4444', 'rgba(239,68,68,.14)');
       boneco(ctx, q, V2.X, V2.k, ex, { pele: '#f87171', pele2: '#fca5a5', contorno: '#7f1d1d', alvo, demais, musculos: false });
-      marcas(q, V2);
+      marcas(q, V2, h / 2 + 36);
     } else {
       const V = vista(0, h);
-      if (modo === 'sobrepor' && q) {
-        boneco(ctx, certo, V.X, V.k, ex, { pele, contorno, alvo, demais: [], musculos: true, alpha: .9 });
-        boneco(ctx, q, V.X, V.k, ex, { pele: '#ef4444', contorno: '#7f1d1d', alvo, demais, musculos: false, alpha: .5 });
-        marcas(q, V);
-        ctx.font = '700 13px Outfit, sans-serif';
-        ctx.fillStyle = '#16a36b'; ctx.fillText('● Correto', 12, 18); ctx.fillStyle = '#ef4444'; ctx.fillText('● Você', 92, 18);
+      if (q) {
+        // você embaixo (sólido) e o jeito certo por cima, como um "fantasma" verde
+        boneco(ctx, q, V.X, V.k, ex, { pele: '#f87171', pele2: '#fca5a5', contorno: '#991b1b', alvo, demais, musculos: false, alpha: .9 });
+        boneco(ctx, certo, V.X, V.k, ex, { pele: '#22c55e', pele2: '#4ade80', contorno: '#15803d', alvo, demais: [], musculos: false, alpha: .45 });
+        marcas(q, V, 60);
+        let x = 10; x += pilula(ctx, x, 8, '● Correto', '#16a36b', 'rgba(22,163,107,.14)') + 6; pilula(ctx, x, 8, '● Você', '#ef4444', 'rgba(239,68,68,.14)');
+        ctx.font = '600 12px Outfit, sans-serif'; ctx.fillStyle = mut;
+        const t1 = `${nomeAng}: certo ${Math.round(fAng(certo))}° · você ${Math.round(fAng(q))}°`;
+        ctx.fillText(t1, 12, 48);
       } else {
         boneco(ctx, certo, V.X, V.k, ex, { pele, contorno, alvo, demais: [], musculos: true });
+        leitura(8, certo, '', '#16a36b', 'rgba(22,163,107,.14)');
       }
     }
     raf = requestAnimationFrame(desenha);
@@ -245,29 +302,42 @@ export function criaAnimacao(canvas, ex, opcoes = {}) {
   };
 }
 
-// Converte uma repetição do usuário (vídeo de lado) para o sistema da animação:
-// âncora no pé (ou quadril, no abdominal), escala pelo tamanho do corpo, virada
-// para o mesmo lado da figura, e a fase (0 topo, 1 fundo) para sincronizar.
-export function repDoUsuario(ex, F, ladoCorpo, rep, serie) {
+// Converte uma repetição do usuário (vídeo de lado, quadros já limpos) para o
+// boneco: pega a DIREÇÃO de cada parte do corpo no vídeo e monta o boneco com
+// os comprimentos padrão. Assim ele não estica, não treme e não troca de lado.
+const MEIO = { S: [11, 12], E: [13, 14], W: [15, 16], H: [23, 24], K: [25, 26], A: [27, 28], Ear: [7, 8], F: [31, 32] };
+export function repDoUsuario(ex, F, rep, serie) {
   if (!rep) return null;
-  const J = ladoCorpo === 'l' ? { S: 11, E: 13, W: 15, H: 23, K: 25, A: 27, Ear: 7, F: 31 } : { S: 12, E: 14, W: 16, H: 24, K: 26, A: 28, Ear: 8, F: 32 };
-  const f0 = F[rep.a]; if (!f0?.p) return null;
-  const pt = (f, i) => [f.p[i][0], -f.p[i][1]];
-  const ref = ex === 'abdominal' ? pt(f0, J.H) : pt(f0, J.A);
-  const tam = comp(dif(pt(f0, J.A), pt(f0, J.K))) + comp(dif(pt(f0, J.K), pt(f0, J.H))) + comp(dif(pt(f0, J.H), pt(f0, J.S)));
-  const escala = (L.canela + L.coxa + L.tronco) / (tam || 1);
+  const pt = (f, k) => { const [a, b] = MEIO[k]; return [(f.p[a][0] + f.p[b][0]) / 2, -(f.p[a][1] + f.p[b][1]) / 2]; };
+  const fb = F[rep.b]; if (!fb?.p) return null;
+  // para que lado a pessoa está virada (o boneco olha para +x)
   let vira = 1;
-  if (ex === 'flexao') vira = Math.sign(pt(f0, J.S)[0] - pt(f0, J.A)[0]) || 1;
-  if (ex === 'abdominal') vira = -(Math.sign(pt(f0, J.S)[0] - pt(f0, J.H)[0]) || 1);
-  if (ex === 'agachamento') vira = Math.sign(pt(f0, J.F)[0] - pt(f0, J.A)[0]) || 1;
-  const base = ex === 'abdominal' ? [0, .1] : ex === 'flexao' ? [0, .05] : [0, .08];
+  if (ex === 'flexao') vira = Math.sign(pt(fb, 'S')[0] - pt(fb, 'A')[0]) || 1;
+  if (ex === 'abdominal') vira = Math.sign(pt(fb, 'K')[0] - pt(fb, 'H')[0]) || 1;
+  if (ex === 'agachamento') vira = Math.sign(pt(fb, 'K')[0] - pt(fb, 'A')[0]) || Math.sign(pt(fb, 'F')[0] - pt(fb, 'A')[0]) || 1;
+  if (ex === 'rosca') vira = Math.sign(pt(fb, 'W')[0] - pt(fb, 'E')[0]) || Math.sign(pt(fb, 'F')[0] - pt(fb, 'A')[0]) || 1;
+  const dir = (f, a, b) => { const d = unit(dif(pt(f, b), pt(f, a))); return [d[0] * vira, d[1]]; };
+  // correção da inclinação da câmera, medida no primeiro quadro (posição de descanso)
+  const f0 = F[rep.a]?.p ? F[rep.a] : fb;
+  let giro = 0;
+  if (ex === 'agachamento' || ex === 'rosca') { const d = dir(f0, 'A', 'S'); giro = Math.atan2(d[0], d[1]); }
+  if (ex === 'abdominal') { const d = dir(f0, 'H', 'S'); giro = -Math.atan2(d[1], -d[0]); }
+  giro = Math.max(-.25, Math.min(.25, giro));
+  const D = (f, a, b) => rot(dir(f, a, b), giro);
   const s0 = serie[rep.a], s1 = serie[rep.b], out = [];
   for (let i = rep.a; i <= rep.c; i++) {
-    const f = F[i]; if (!f?.p) continue;
-    const T = j => { const p = dif(pt(f, j), ref); return soma(base, [p[0] * escala * vira, p[1] * escala]); };
-    const ph = Number.isFinite(serie[i]) && s1 !== s0 ? Math.max(0, Math.min(1, (serie[i] - s0) / (s1 - s0))) : 0;
-    const A = T(J.A);
-    out.push({ A, K: T(J.K), H: T(J.H), S: T(J.S), E: T(J.E), W: T(J.W), C: T(J.Ear), pe: soma(A, [ex === 'flexao' ? -.06 : .18, -.04]), ph });
+    const f = F[i]; if (!f?.p || !Number.isFinite(serie[i])) continue;
+    let P;
+    if (ex === 'flexao') {
+      const hx = (pt(f, 'W')[0] - pt(f, 'S')[0]) * vira / (comp(dif(pt(f, 'S'), pt(f, 'E'))) || 1);
+      P = montaFlexao([0, .05], { canela: D(f, 'A', 'K'), coxa: D(f, 'K', 'H'), tronco: D(f, 'H', 'S'), cab: D(f, 'S', 'Ear') }, serie[i], hx < -.3 ? -1 : 1);
+    } else if (ex === 'abdominal') {
+      P = montaDeitado([0, .1], { tronco: D(f, 'H', 'S'), coxa: D(f, 'H', 'K'), canela: D(f, 'K', 'A'), braco: D(f, 'S', 'E'), ante: D(f, 'E', 'W'), cab: D(f, 'S', 'Ear') });
+    } else {
+      P = montaEmPe([0, .08], { canela: D(f, 'A', 'K'), coxa: D(f, 'K', 'H'), tronco: D(f, 'H', 'S'), braco: D(f, 'S', 'E'), ante: D(f, 'E', 'W'), cab: D(f, 'S', 'Ear') }, ex === 'rosca' ? serie[i] : null);
+    }
+    P.ph = s1 !== s0 ? Math.max(0, Math.min(1, (serie[i] - s0) / (s1 - s0))) : 0;
+    out.push(P);
   }
   out.dur = F[rep.c].t - F[rep.a].t;
   return out.length > 2 ? out : null;
