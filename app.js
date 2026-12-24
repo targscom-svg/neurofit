@@ -156,8 +156,9 @@ function setSt(c, txt) {
   $('st-modelo').lastElementChild.textContent = txt;
   $('st-mini').title = txt;
 }
-async function bytesModelo(tipo) {
-  const url = new URL(tipo === 'heavy' ? './vendor/pose-heavy.bin' : './vendor/pose-modelo.txt', import.meta.url).href;
+// baixa um arquivo e guarda no celular para as próximas vezes
+async function baixa(nome) {
+  const url = new URL('./vendor/' + nome, import.meta.url).href;
   let r = null, cache = null;
   try { cache = await caches.open('neurofit-modelos-1'); r = await cache.match(url); } catch (e) { }
   if (!r) {
@@ -165,7 +166,17 @@ async function bytesModelo(tipo) {
     if (!r.ok) throw new Error('não consegui baixar a IA (' + r.status + ')');
     try { await cache?.put(url, r.clone()); } catch (e) { }
   }
-  if (tipo === 'heavy') return new Uint8Array(await r.arrayBuffer());
+  return r;
+}
+async function bytesModelo(tipo) {
+  if (tipo === 'heavy') {
+    // o modelo mais preciso vem em 2 partes (hospedagens com limite de 25 MB por arquivo)
+    const partes = await Promise.all(['pose-heavy-1.bin', 'pose-heavy-2.bin'].map(async n => new Uint8Array(await (await baixa(n)).arrayBuffer())));
+    const buf = new Uint8Array(partes[0].length + partes[1].length);
+    buf.set(partes[0]); buf.set(partes[1], partes[0].length);
+    return buf;
+  }
+  const r = await baixa('pose-modelo.txt');
   const bin = atob((await r.text()).trim()), buf = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   return buf;

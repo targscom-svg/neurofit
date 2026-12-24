@@ -16,6 +16,6 @@ Arquivos principais:
 - `analise.js`: regras de biomecânica de cada exercício
 - `corpo.js`: boneco de músculos e animação
 
-Modelos de pose: `vendor/pose-modelo.txt` (full, em base64) e `vendor/pose-heavy.bin` (heavy).
+Modelos de pose: `vendor/pose-modelo.txt` (full, em base64) e `vendor/pose-heavy-1.bin` + `vendor/pose-heavy-2.bin` (heavy, dividido em 2 partes de até 16 MB).
 
 Para usar a câmera o site precisa estar em HTTPS (ex.: GitHub Pages).

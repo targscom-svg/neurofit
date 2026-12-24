@@ -1,0 +1,13 @@
+Serving HTTP on 0.0.0.0 port 8765 (http://0.0.0.0:8765/) ...
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /vendor/vision_bundle.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /analise.js HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /corpo.js HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /pontos.js HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:47] "GET /vendor/pose-modelo.txt HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:48] "GET /vendor/wasm/vision_wasm_internal.js HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:48] "GET /vendor/wasm/vision_wasm_internal.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:49] "GET /vendor/pose-heavy-2.bin HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:49] "GET /vendor/pose-heavy-1.bin HTTP/1.1" 200 -
+127.0.0.1 - - [24/Dec/2026 00:22:49] "GET /vendor/wasm/vision_wasm_internal.wasm HTTP/1.1" 200 -
